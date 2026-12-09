@@ -584,34 +584,64 @@ app.get(
 
 /**
  * Webhook SasPay.
- * - signature vérifiée sur le corps brut + fenêtre de 300 s
- * - réponse 2xx rapide, traitement asynchrone idempotent
+ *
+ * - La sonde du dashboard SasPay (validation d'URL, aperçu) se fait en GET/HEAD :
+ *   elle DOIT répondre 2xx pour que le dashboard affiche le signing_secret.
+ * - Les vraies livraisons arrivent en POST : signature HMAC vérifiée sur le corps
+ *   brut + fenêtre de 300 s, réponse 2xx rapide, traitement asynchrone idempotent.
+ * - Les événements de test (`webhook.test`, corps vide, événement inconnu SANS
+ *   signature) sont acquittés 200 mais ne déclenchent AUCUNE action. Cela permet
+ *   de créer le webhook avant de connaître le secret, sans jamais livrer sur une
+ *   requête non authentifiée.
  */
+app.get('/webhooks/saspay', (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'beevenom-saspay-webhook',
+    webhookConfigured: Boolean(config.saspay.webhookSecret),
+  });
+});
+
 app.post('/webhooks/saspay', (req, res) => {
   const signature = req.get('X-Webhook-Signature') || '';
   const timestamp = req.get('X-Webhook-Timestamp') || '';
   const headerEvent = req.get('X-Webhook-Event') || '';
 
-  if (!config.saspay.webhookSecret) {
-    console.error('[webhook] SASPAY_WEBHOOK_SECRET manquante.');
-    return res.status(503).json({ error: 'webhook_not_configured' });
-  }
-
   const rawBody = Buffer.isBuffer(req.body) ? req.body : req.rawBody || Buffer.from('');
-  if (!verifyWebhookSignature(rawBody, signature, timestamp, config.saspay.webhookSecret)) {
-    return res.status(403).json({ error: 'invalid_signature' });
-  }
 
-  let payload;
+  let payload = null;
   try {
     payload = JSON.parse(rawBody.toString('utf8'));
   } catch {
+    payload = null;
+  }
+
+  const event = payload?.event || headerEvent || '';
+  // Sonde/validation : pas d'événement métier → aucune conséquence possible.
+  const isProbe = !event || event.startsWith('webhook.');
+
+  if (!config.saspay.webhookSecret) {
+    console.error('[webhook] SASPAY_WEBHOOK_SECRET manquante.');
+    if (isProbe) {
+      return res.status(200).json({ received: true, verified: false, webhookConfigured: false });
+    }
+    return res.status(503).json({ error: 'webhook_not_configured' });
+  }
+
+  if (!verifyWebhookSignature(rawBody, signature, timestamp, config.saspay.webhookSecret)) {
+    if (isProbe) {
+      console.warn('[webhook] sonde/test non signé(e) acquitté(e), aucune action.');
+      return res.status(200).json({ received: true, verified: false });
+    }
+    return res.status(403).json({ error: 'invalid_signature' });
+  }
+
+  if (!payload) {
     return res.status(400).json({ error: 'invalid_json' });
   }
 
   res.status(200).json({ received: true });
 
-  const event = payload?.event || headerEvent;
   const data = payload?.data || {};
   setImmediate(() => {
     handleWebhookEvent(event, data).catch((error) => console.error('[webhook] traitement :', error.message));
