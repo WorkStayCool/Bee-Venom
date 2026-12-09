@@ -290,3 +290,35 @@ Edit constants at lines 485-494:
 - Clés `sk_live_...` et secrets partagés dans le chat → à régénérer après validation.
 
 **Checkpoint saved:** 2026-12-09 20:30 UTC
+
+---
+
+## Session 4 : passage en production + mesure Meta des achats (2026-12-09)
+
+### Render — service en live
+- `SASPAY_API_KEY` = `sk_live_...` (nouvelle clé, l'ancienne a été régénérée), `SASPAY_ENV=production`,
+  `SASPAY_WEBHOOK_SECRET` = secret live. Déploiement API → live.
+- `/api/health` → `environment: "live"`.
+- Webhook signé de bout en bout vérifié avec le secret live : `POST /webhooks/saspay`
+  → `200 {"received":true}` ; `GET /api/payment-options` → 61 réseaux live.
+- `META_PIXEL_ID=1007613225754046` posé sur Render (sans token → CAPI inactive).
+- `render.yaml` : `SASPAY_ENV` passé à `production` pour éviter qu'un sync de blueprint
+  ne rebascule en sandbox.
+
+### Meta Pixel
+- `ViewContent` : valeur codée en dur (14 800) remplacée par `calculatePrice(1)` + `content_ids`/`num_items`.
+- Nouveau `AddToCart` sur clic d'offre (`suppressPackPixel` empêche le double envoi sur la
+  sélection automatique au chargement / après un paiement).
+- `InitiateCheckout` enrichi (`content_ids`, `content_type`, `num_items`).
+- `Purchase` : `value`/`currency` = montant réellement débité (`chargeAmount`/`chargeCurrency`),
+  `num_items`, `order_id`, `eventID: purchase-<id>` (dédup avec le CAPI).
+- `server/src/meta.js` : `custom_data` aligné sur la devise locale + `content_ids`/`num_items`
+  pour que Pixel et CAPI portent exactement les mêmes valeurs.
+- README : tunnel complet documenté + procédure d'activation CAPI.
+
+### En attente
+- `META_CAPI_TOKEN` à générer (Events Manager → Paramètres → Conversions API) puis à poser
+  sur Render pour que les achats remontent aussi côté serveur.
+- Premier achat réel à faire pour valider `PAID` + `Purchase` + webhook live.
+
+**Checkpoint saved:** 2026-12-09 21:40 UTC

@@ -163,6 +163,44 @@ META_CAPI_TOKEN=...
 
 > ⚠️ Les tokens Green API et Meta CAPI qui étaient présents dans `index.html` sont **compromis** (ils ont été servis aux navigateurs). Révoquez-les et régénérez-les avant de les remettre dans `server/.env`. Même chose pour l'ancienne clé Stripe `sk_live_...`, qui doit être **révoquée** (le projet n'utilise plus Stripe).
 
+### Mesure Meta : tunnel complet + déduplication
+
+Le Pixel navigateur (dans `index.html`) envoie le tunnel e-commerce complet, pas seulement les vues :
+
+| Événement | Déclencheur | Paramètres principaux |
+|---|---|---|
+| `PageView` | chargement de la page | — |
+| `ViewContent` | chargement de la page | `value` = prix réel du jour, `currency` = XOF, `content_ids`, `num_items` |
+| `AddToCart` | clic sur une offre (jamais sur la sélection automatique) | `value`, `num_items`, `content_name` |
+| `InitiateCheckout` | soumission du formulaire, après création de la commande | `value`, `num_items`, `content_name` |
+| `Purchase` | confirmation serveur du paiement (`PAID`) | `value` = **montant réellement débité**, `currency` = devise locale du réseau, `num_items`, `order_id`, `eventID` |
+
+Les `value` sont ceux facturés : un client qui paie en GHS envoie `value: 500, currency: 'GHS'`, pas des FCFA convertis à la main.
+
+**Déduplication Pixel ↔ CAPI** : le navigateur et le backend utilisent le même
+`event_id` (`purchase-<order_id>`). Meta ne compte donc qu'un seul achat, même si
+les deux arrivent.
+
+#### Activer la Conversions API (recommandé)
+
+Sans CAPI, les achats sont comptés uniquement par le navigateur : les bloqueurs de
+pub, iOS/Safari et les coupures réseau en perdent une partie. Le serveur, lui, voit
+toujours le paiement confirmé.
+
+1. Events Manager → source de données **Pixel 1007613225754046** → *Paramètres* →
+   **Conversions API** → *Générer un token d'accès*.
+2. Render → service `beevenom-api` → *Environment* :
+   ```env
+   META_PIXEL_ID=1007613225754046
+   META_CAPI_TOKEN=EAAG...
+   ```
+3. `GET /api/health` doit afficher `"metaCapiConfigured": true`.
+4. Events Manager → *Événements de test* → vérifier qu'un `Purchase` remonte avec
+   « Traité : Conversions API + Pixel » (preuve de la déduplication).
+
+Le token CAPI ne doit **jamais** être placé dans `index.html` : il vit uniquement
+côté serveur.
+
 ---
 
 ## 2. En production
