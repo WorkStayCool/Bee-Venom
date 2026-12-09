@@ -1,0 +1,42 @@
+# Déploiement Render du backend Bee-Venom (SasPay).
+# Blueprint : Render Dashboard → New → Blueprint → sélectionner ce dépôt.
+#
+# ⚠️ Le plan `free` n'a PAS de disque persistant : `server/data/orders.json`
+# est perdu à chaque redéploiement / mise en veille. Pour de vraies ventes,
+# passer au plan payant et ajouter le bloc `disk` ci-dessous.
+services:
+  - type: web
+    name: beevenom-api
+    runtime: node
+    rootDir: server
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SASPAY_ENV
+        value: sandbox
+      - key: SASPAY_COUNTRY
+        value: ALL
+      - key: TRUST_PROXY
+        value: "1"
+      - key: APP_URL
+        value: https://workstaycool.github.io/Bee-Venom
+      - key: CORS_ORIGINS
+        value: https://workstaycool.github.io
+      # Secrets : Render les demande à la création, ne jamais les mettre ici.
+      - key: SASPAY_API_KEY
+        sync: false
+      - key: SASPAY_WEBHOOK_SECRET
+        sync: false
+    # Pour la production réelle (plan payant requis) :
+    # plan: starter
+    # disk:
+    #   name: beevenom-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # et ajouter la variable d'environnement DATA_DIR=/var/data
