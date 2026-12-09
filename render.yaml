@@ -19,7 +19,7 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: SASPAY_ENV
-        value: sandbox
+        value: production
       - key: SASPAY_COUNTRY
         value: ALL
       - key: TRUST_PROXY

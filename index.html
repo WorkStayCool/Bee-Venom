@@ -621,13 +621,16 @@
         /* ============================================================
            ENVOI DE LA COMMANDE
            ============================================================ */
-        // ViewContent au chargement
+        // ViewContent au chargement (valeur = prix réel du jour, promo incluse)
         if (typeof fbq !== 'undefined') {
             fbq('track', 'ViewContent', {
                 content_name: 'Bee Venom',
+                content_ids: ['beevenom'],
                 content_type: 'product',
-                value: 14800,
-                currency: 'XOF'
+                content_category: 'Santé masculine',
+                value: calculatePrice(1),
+                currency: 'XOF',
+                num_items: 1
             });
         }
 
@@ -638,6 +641,8 @@
 
         // Gestion de la sélection des packs (drapeau déclaré AVANT le premier appel)
         let packListenersBound = false;
+        // Évite d'envoyer AddToCart sur la sélection automatique (chargement / reset)
+        let suppressPackPixel = true;
 
         // État du paiement (déclaré AVANT le premier rendu des prix : updatePriceDisplay
         // appelle updateLocalAmount → selectedNetwork).
@@ -677,6 +682,18 @@
                         document.getElementById('quantite_hidden').value = qty;
 
                         updatePriceDisplay();
+
+                        // Meta : AddToCart (uniquement sur un vrai clic, pas sur la sélection auto)
+                        if (!suppressPackPixel && typeof fbq !== 'undefined') {
+                            fbq('track', 'AddToCart', {
+                                content_name: 'Bee Venom - ' + pack,
+                                content_ids: ['beevenom'],
+                                content_type: 'product',
+                                num_items: qty,
+                                value: calculatePrice(qty),
+                                currency: 'XOF'
+                            });
+                        }
                     });
                 });
             }
@@ -684,7 +701,9 @@
             // Par défaut, sélectionner "Promo" (2 produits)
             const promoOption = document.querySelector('[data-pack="promo"]');
             if (promoOption) {
+                suppressPackPixel = true;
                 promoOption.click();
+                suppressPackPixel = false;
             }
         }
         
@@ -1007,13 +1026,24 @@
         }
 
         function onPaymentConfirmed(order) {
-            const amount = Number(order.totalAmount);
+            // Montant réellement débité (devise locale du réseau) : c'est celui
+            // attendu par Meta CAPI côté serveur, pour une déduplication propre.
+            const amount = Number(order.chargeAmount || order.totalAmount);
+            const currency = order.chargeCurrency || 'XOF';
             if (typeof fbq !== 'undefined') {
                 // eventID identique à celui envoyé par le backend (CAPI) => Meta déduplique.
                 fbq(
                     'track',
                     'Purchase',
-                    { value: amount, currency: 'XOF', content_name: 'Bee Venom - ' + order.pack },
+                    {
+                        value: amount,
+                        currency: currency,
+                        content_name: 'Bee Venom - ' + order.pack,
+                        content_ids: ['beevenom'],
+                        content_type: 'product',
+                        num_items: order.quantity,
+                        order_id: order.id
+                    },
                     { eventID: 'purchase-' + order.id }
                 );
             }
@@ -1074,9 +1104,12 @@
 
                 if (typeof fbq !== 'undefined') {
                     fbq('track', 'InitiateCheckout', {
-                        value: Number(order.totalAmount),
-                        currency: 'XOF',
                         content_name: 'Bee Venom - ' + order.pack,
+                        content_ids: ['beevenom'],
+                        content_type: 'product',
+                        num_items: order.quantity,
+                        value: Number(order.totalAmount),
+                        currency: 'XOF'
                     });
                 }
 
