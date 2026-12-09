@@ -518,6 +518,13 @@
             );
         }
 
+        // Cookies posés par le Pixel Meta : transmis au backend pour la CAPI
+        // (meilleure attribution des campagnes). Aucune donnée sensible.
+        function getCookie(name) {
+            const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+            return match ? decodeURIComponent(match[1]) : null;
+        }
+
         /*
           PRIX DE BASE (hors promotions)
           - 1 produit : 25 000 FCFA
@@ -1094,6 +1101,9 @@
                             email: data.email || '',
                         },
                         pack: pack,
+                        // Signaux Meta (facultatifs) : cookies du Pixel.
+                        fbp: getCookie('_fbp'),
+                        fbc: getCookie('_fbc'),
                     }),
                 });
                 const orderPayload = await orderResponse.json();

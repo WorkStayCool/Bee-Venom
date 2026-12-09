@@ -369,6 +369,12 @@ app.post(
       checkoutUrl: '',
       instructions: '',
       lastPaymentError: null,
+      // Contexte navigateur pour la Conversions API Meta (améliore le matching
+      // des campagnes). Jamais exposé par publicOrder().
+      clientIp: req.ip || null,
+      clientUserAgent: (req.get('user-agent') || '').slice(0, 400),
+      fbp: String(body.fbp || '').slice(0, 200) || null,
+      fbc: String(body.fbc || '').slice(0, 200) || null,
     };
 
     await store.create(order);

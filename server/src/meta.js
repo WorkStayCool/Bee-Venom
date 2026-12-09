@@ -48,11 +48,16 @@ export function createMetaCapi(config) {
 
     const user_data = {
       ph: [sha256(normalizePhone(order.customer?.telephone))],
-      country: [sha256(String(order.country || 'TG').toUpperCase())],
+      country: [sha256(String(order.country || 'TG').toLowerCase())],
     };
     if (order.customer?.email) user_data.em = [sha256(order.customer.email)];
     if (first_name) user_data.fn = [sha256(normalizeName(first_name))];
     if (last_name) user_data.ln = [sha256(normalizeName(last_name))];
+    // Signaux navigateur : améliorent nettement le taux de correspondance Meta.
+    if (order.clientIp) user_data.client_ip_address = order.clientIp;
+    if (order.clientUserAgent) user_data.client_user_agent = order.clientUserAgent;
+    if (order.fbp) user_data.fbp = order.fbp;
+    if (order.fbc) user_data.fbc = order.fbc;
 
     const body = {
       data: [
