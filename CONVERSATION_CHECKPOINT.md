@@ -257,3 +257,36 @@ Edit constants at lines 485-494:
 - Révoquer/régénérer les anciens secrets (Stripe, Green API, Meta CAPI) encore présents dans `index_backup.html`/historique.
 
 **Checkpoint saved:** 2026-12-09 16:10 UTC
+
+---
+
+## Session 3 : Render en production, webhook live, partage social (2026-12-09)
+
+### Infra Render
+- Service `beevenom-api` (srv-dccp1q0n74is7389iu40) déployé depuis `render.yaml`, live sur
+  `https://beevenom-api.onrender.com` ; `SASPAY_ENV=sandbox`, `SASPAY_COUNTRY=ALL`,
+  `TRUST_PROXY=1`, `CORS_ORIGINS=https://workstaycool.github.io`.
+- MCP Render configuré (clé API dans `~/.config/opencode/opencode.json`, hors dépôt).
+- Second service `Bee-Venom` (rootDir vide) échoue au build → inutile, à supprimer.
+
+### Webhook : cause du « endpoint ne répond pas correctement »
+- `GET /webhooks/saspay` renvoyait **404** et toute sonde POST non signée **403**.
+- Correctif : `GET` → `200 {"ok":true}` ; `POST` sans événement métier
+  (`webhook.test`, corps vide) → `200` sans aucune action ; `transaction.*` non signé
+  → toujours `403` ; signé → `200` + `verify/`.
+- Vérifié en production : GET 200, `webhook.test` 200, `transaction.success` non signé 403.
+
+### Frontend
+- Favicon/OG réparés : chemins **relatifs** (`images/favicon-32.png`, `images/favicon-180.png`)
+  au lieu de `/images/...` qui cassait sous GitHub Pages ; `og:image` = `images/og-social.jpg`
+  (1200×1200 JPEG généré depuis `b_🎨_Prompt_3___L'Angl.webp`), `canonical`/`og:url` sur
+  `https://workstaycool.github.io/Bee-Venom/`, `meta description` ajoutée, prix OG à jour (20 000).
+- `window.BEEVENOM_API_BASE = 'https://beevenom-api.onrender.com'` actif.
+- Vérifié sur le site public : 25 groupes pays, 67 options, CORS OK, 0 erreur.
+
+### En attente
+- Créer le webhook **live** (secret inconnu) → puis basculer le service en
+  `SASPAY_API_KEY=sk_live_...` + `SASPAY_ENV=production` + `SASPAY_WEBHOOK_SECRET=<live>`.
+- Clés `sk_live_...` et secrets partagés dans le chat → à régénérer après validation.
+
+**Checkpoint saved:** 2026-12-09 20:30 UTC

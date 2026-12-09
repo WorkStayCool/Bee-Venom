@@ -112,6 +112,22 @@ donc pas recevoir de webhook. Il faut donc déployer `server/` sur un hébergeur
 
 Le backend vérifie la signature HMAC SHA-256 sur le **corps brut**, rejette tout horodatage de plus de 300 s, répond vite en 2xx et traite l'événement de façon idempotente.
 
+#### Pourquoi `GET /webhooks/saspay` existe
+
+Le tableau de bord SasPay valide l'URL avant de l'enregistrer et d'afficher le
+`signing_secret`. Si l'endpoint renvoie `404`/`403` à cette sonde, le dashboard
+affiche « Cet endpoint webhook ne répond pas correctement ». Le backend répond donc :
+
+| Requête | Réponse | Effet |
+|---|---|---|
+| `GET /webhooks/saspay` | `200 {"ok":true}` | sonde de disponibilité, aucune action |
+| `POST` sans signature, `event` absent ou `webhook.test` | `200 {"received":true,"verified":false}` | accusé de réception, **aucune livraison** |
+| `POST transaction.*` sans signature valide | `403 invalid_signature` | refusé |
+| `POST transaction.*` signé (HMAC + < 300 s) | `200` puis vérification `verify/` | livraison idempotente |
+
+Cela permet de créer le webhook **avant** de connaître le secret, sans jamais
+accepter un événement métier non authentifié.
+
 ### Endpoints du backend
 
 | Méthode | Route | Rôle |
