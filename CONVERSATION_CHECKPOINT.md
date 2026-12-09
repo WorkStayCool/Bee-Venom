@@ -215,3 +215,45 @@ Edit constants at lines 485-494:
   webhook réel depuis le dashboard, montants/frais réels.
 
 **Checkpoint saved:** 2026-12-09 15:05 UTC
+
+---
+
+## Session 2 : clé sandbox réelle, multi-pays ALL, tarif Famille (2026-12-09)
+
+### Décisions utilisateur
+- Clé sandbox fournie → placée **uniquement** dans `server/.env` (ignoré par Git, jamais dans `index.html`).
+- `SASPAY_COUNTRY=ALL` : vendre partout, le client choisit son pays/opérateur.
+- Pack Famille : **15 000 FCFA/unité en promo** (75 000 les 5), **20 000 FCFA/unité hors promo** (100 000).
+- Frontend hébergé sur GitHub Pages (`https://workstaycool.github.io/Bee-Venom`) → le backend doit être déployé séparément.
+
+### Code
+- `server/src/currency.js` (nouveau) : graphe des taux `GET /exchange-rates/`, conversion XOF → devise locale,
+  cache 10 min, arrondi cent supérieur, refus explicite `currency_not_supported` si aucun chemin.
+- `server/src/saspay.js` : `listExchangeRates(page)`.
+- `server/src/networks.js` : `countryName`, `minAmount`/`maxAmount`, catalogue multi-pays.
+- `server/src/index.js` : `/api/payment-options` renvoie `xof_rate` par réseau ; `/pay` convertit le montant
+  (`chargeAmount`/`chargeCurrency`/`exchangeRate`), ne remplace plus `currency` (reste XOF) ; `markPaid`
+  compare `requested_amount` au montant local ; `publicOrder` expose le montant local.
+- `server/src/money.js` : `baseFamily=20000`, `promoFamily=15000`, `formatDecimal`.
+- `index.html` : famille 15 000/20 000 (cartes + sections promo + hero), sélecteur groupé par pays (optgroup),
+  aperçu du montant local (`#localPriceNote`), message de push avec le montant réellement débité,
+  bloc `window.BEEVENOM_API_BASE` documenté, correction TDZ `paymentOptions`.
+- README : conversion multi-devises, déploiement GitHub Pages + Render, webhook, tarifs à jour.
+
+### Tests réels (sandbox `sk_test_...`)
+- `GET /api/payment-options?country=ALL` → 66 réseaux, `xof_rate` correct (GHS=40, KES=4.615…, MZN=null).
+- Famille promo → `75000.00 XOF`, softpay Moov Togo (numéro magique `0`) → `PAID`, livré une seule fois.
+- Simple → `500.00 GHS` via `mtn_gh` (conversion 40), verify `SUCCESS` → `PAID` livré.
+- `vodacom_mz` → `422 currency_not_supported` (pas de taux MZN, aucun montant inventé).
+- `wave_ci` → softpay accepté (PENDING).
+- Navigateur : 25 groupes de pays, sélection Ghana → « ≈ 900 GHS », famille → « ≈ 1 875 GHS »,
+  submit réel → « Paiement confirmé », 0 erreur JS.
+
+### Reste à faire
+- Déployer `server/` (Render/Railway) + définir `APP_URL`, `CORS_ORIGINS`, `TRUST_PROXY=1`, `SASPAY_WEBHOOK_SECRET`.
+- Créer le webhook `https://<backend>/webhooks/saspay` dans le dashboard SasPay, tester `webhook.test`.
+- Renseigner `window.BEEVENOM_API_BASE` dans `index.html` avec l'URL du backend déployé.
+- Passer `SASPAY_ENV=production` + `sk_live_...` après validation.
+- Révoquer/régénérer les anciens secrets (Stripe, Green API, Meta CAPI) encore présents dans `index_backup.html`/historique.
+
+**Checkpoint saved:** 2026-12-09 16:10 UTC

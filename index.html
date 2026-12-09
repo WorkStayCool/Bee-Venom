@@ -291,6 +291,8 @@
                         <div class="text-xl text-gray-300">au lieu de 25 000 FCFA (1 produit)</div>
                         <div class="text-3xl font-black text-green-400 mt-4">18 000 FCFA</div>
                         <div class="text-xl text-gray-300">/unité si 2+ produits (au lieu de 23 000)</div>
+                        <div class="text-3xl font-black text-green-400 mt-4">15 000 FCFA</div>
+                        <div class="text-xl text-gray-300">/unité pour le Pack Famille 5 produits (au lieu de 20 000)</div>
                     </div>
                     <a href="#" onclick="document.getElementById('commander').scrollIntoView({behavior:'smooth'}); return false;" class="inline-block bg-yellow-500 text-black text-3xl px-16 py-8 rounded-xl font-black hover:bg-yellow-400 transition-all shadow-2xl animate-pulse">
                         JE PROFITE DE L'OFFRE !
@@ -320,6 +322,8 @@
                         <div class="text-xl text-gray-300">au lieu de 25 000 FCFA (1 produit)</div>
                         <div class="text-3xl font-black text-green-400 mt-4">18 000 FCFA</div>
                         <div class="text-xl text-gray-300">/unité si 2+ produits (au lieu de 23 000)</div>
+                        <div class="text-3xl font-black text-green-400 mt-4">15 000 FCFA</div>
+                        <div class="text-xl text-gray-300">/unité pour le Pack Famille 5 produits (au lieu de 20 000)</div>
                     </div>
                     <a href="#" onclick="document.getElementById('commander').scrollIntoView({behavior:'smooth'}); return false;" class="inline-block bg-pink-500 text-white text-3xl px-16 py-8 rounded-xl font-black hover:bg-pink-400 transition-all shadow-2xl animate-pulse">
                         JE PROFITE DE L'OFFRE !
@@ -339,7 +343,7 @@
                 
                 <div class="text-center mb-12">
                     <h2 class="text-5xl font-bold text-yellow-500 mb-4">LIVRAISON EN 24H/48H</h2>
-                    <p class="text-2xl text-gray-400">Livraison gratuite partout au pays - Payez après réception.</p>
+                    <p class="text-2xl text-gray-400">Livraison gratuite — Paiement Mobile Money sécurisé.</p>
                 </div>
 
                 <!-- Messages de confirmation / erreur -->
@@ -354,7 +358,7 @@
                             <input type="text" name="nom" required placeholder="Ex: Jean Koffi" class="w-full bg-black border-2 border-zinc-700 text-white p-6 rounded-2xl focus:border-yellow-500 outline-none text-xl">
                         </div>
                         <div class="space-y-2">
-                            <label class="text-yellow-500 font-black text-xl uppercase tracking-widest">Numéro WhatsApp</label>
+                            <label class="text-yellow-500 font-black text-xl uppercase tracking-widest">Numéro Mobile Money / WhatsApp</label>
                             <input type="tel" name="telephone" required placeholder="Ex: +228 98 72 27 06" class="w-full bg-black border-2 border-zinc-700 text-white p-6 rounded-2xl focus:border-yellow-500 outline-none text-xl">
                         </div>
                     </div>
@@ -398,8 +402,8 @@
                                 <div class="bg-zinc-800 border-2 border-zinc-700 rounded-2xl p-6 text-center transition-all hover:scale-105">
                                     <div class="text-yellow-500 font-black text-lg mb-2">PACK FAMILLE</div>
                                     <div class="text-4xl font-black text-white mb-1">5 Produits</div>
-                                    <div class="text-yellow-400 font-bold text-xl">115 000 FCFA</div>
-                                    <div class="text-green-500 text-sm mt-1">Soit 23 000 FCFA/unité</div>
+                                    <div class="text-yellow-400 font-bold text-xl">100 000 FCFA</div>
+                                    <div class="text-green-500 text-sm mt-1">Soit 20 000 FCFA/unité</div>
                                 </div>
                                 <div class="absolute -top-3 -right-3 bg-blue-500 text-white text-xs font-bold px-2 py-1 rounded-full hidden" id="badge_famille">MEILLEUR</div>
                             </div>
@@ -413,6 +417,7 @@
                         <div class="text-yellow-500 font-black text-lg mb-2">TOTAL À PAYER</div>
                         <div id="totalPrice" class="text-5xl md:text-6xl font-black text-yellow-500">46 000 FCFA</div>
                         <div id="priceDetail" class="text-gray-400 mt-2">2 produits × 23 000 FCFA</div>
+                        <div id="localPriceNote" class="hidden mt-3 text-xl font-bold text-yellow-300"></div>
                         <div id="promoMessage" class="hidden mt-4 p-4 bg-yellow-500/20 border border-yellow-500 rounded-xl text-yellow-300 font-bold text-lg"></div>
                         <div class="mt-4 text-green-400 font-bold text-lg flex items-center justify-center gap-2">
                             <i class="fas fa-truck"></i> Livraison GRATUITE incluse
@@ -483,6 +488,12 @@
         </div>
     </footer>
 
+    <!-- ⚠️ PRODUCTION : décommentez et remplacez par l'URL publique de votre backend
+         (Render / Railway / VPS). Sans cette ligne, la page publique appelle localhost. -->
+    <script>
+        // window.BEEVENOM_API_BASE = 'https://VOTRE-SERVICE.onrender.com';
+    </script>
+
     <!-- Facebook Pixel + Paiement Mobile Money SasPay (via backend) -->
     <script>
         /* ============================================================ 
@@ -508,18 +519,21 @@
         /*
           PRIX DE BASE (hors promotions)
           - 1 produit : 25 000 FCFA
-          - 2+ produits : 23 000 FCFA/unité
+          - 2 à 4 produits : 23 000 FCFA/unité
+          - Pack Famille (5 produits) : 20 000 FCFA/unité
         */
         const BASE_PRICE_SINGLE = 25000;
         const BASE_PRICE_MULTI = 23000;
+        const BASE_PRICE_FAMILY = 20000;
 
         /*
           PÉRIODES DE PROMOTION
-          - Fête fin d'année : 1 nov - 3 janv (20 000 FCFA / 18 000 FCFA pour 2+)
-          - Saint Valentin : 25 janv - 25 fév (20 000 FCFA / 18 000 FCFA pour 2+)
+          - Fête fin d'année : 1 nov - 3 janv (20 000 / 18 000 / 15 000 famille)
+          - Saint Valentin : 25 janv - 25 fév (20 000 / 18 000 / 15 000 famille)
         */
         const PROMO_PRICE_SINGLE = 20000;
         const PROMO_PRICE_MULTI = 18000;
+        const PROMO_PRICE_FAMILY = 15000;
 
         // Vérifie si on est en période de promotion
         function getCurrentPromo() {
@@ -534,7 +548,8 @@
                     name: 'Fête fin d\'année',
                     message: 'PROFITE DE LA FÊTE DE FIN D\'ANNÉE AVEC BEE-VENOM ET SOIT LE PILIER INÉBRANLABLE DE TA FAMILLE',
                     priceSingle: PROMO_PRICE_SINGLE,
-                    priceMulti: PROMO_PRICE_MULTI
+                    priceMulti: PROMO_PRICE_MULTI,
+                    priceFamily: PROMO_PRICE_FAMILY
                 };
             }
             
@@ -545,7 +560,8 @@
                     name: 'Saint Valentin',
                     message: 'PROFITE DE LA SAINT VALENTIN AVEC BEE-VENOM ET SOIT LE PILIER INÉBRANLABLE DE TA FAMILLE',
                     priceSingle: PROMO_PRICE_SINGLE,
-                    priceMulti: PROMO_PRICE_MULTI
+                    priceMulti: PROMO_PRICE_MULTI,
+                    priceFamily: PROMO_PRICE_FAMILY
                 };
             }
             
@@ -555,6 +571,9 @@
         // Calcule le prix total selon la quantité et la promo actuelle
         function calculatePrice(quantity) {
             const promo = getCurrentPromo();
+            if (quantity >= 5) {
+                return (promo ? promo.priceFamily : BASE_PRICE_FAMILY) * quantity;
+            }
             if (promo) {
                 if (quantity === 1) return promo.priceSingle;
                 return promo.priceMulti * quantity;
@@ -567,6 +586,9 @@
         // Retourne le prix unitaire affiché
         function getUnitPrice(quantity) {
             const promo = getCurrentPromo();
+            if (quantity >= 5) {
+                return promo ? promo.priceFamily : BASE_PRICE_FAMILY;
+            }
             if (promo) {
                 return quantity === 1 ? promo.priceSingle : promo.priceMulti;
             }
@@ -614,6 +636,12 @@
 
         // Gestion de la sélection des packs (drapeau déclaré AVANT le premier appel)
         let packListenersBound = false;
+
+        // État du paiement (déclaré AVANT le premier rendu des prix : updatePriceDisplay
+        // appelle updateLocalAmount → selectedNetwork).
+        let paymentOptions = [];
+        let pollTimer = null;
+        let currentOrderId = null;
 
         // Initialisation de l'affichage des prix et des packs
         initPackSelection();
@@ -720,6 +748,8 @@
             } else {
                 promoMsg.classList.add('hidden');
             }
+
+            updateLocalAmount();
         }
 
         // Affiche/masque les sections promo selon la date
@@ -746,14 +776,43 @@
         /* ============================================================
            PAIEMENT MOBILE MONEY — SASPAY (via backend)
            ============================================================ */
-        let paymentOptions = [];
-        let pollTimer = null;
-        let currentOrderId = null;
-
         function selectedNetwork() {
             const select = document.getElementById('reseau');
             if (!select) return null;
             return paymentOptions.find((item) => item.network === select.value) || null;
+        }
+
+        function formatLocalAmount(value, currency) {
+            const amount = Number(value);
+            if (!Number.isFinite(amount)) return '';
+            return amount.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ' + currency;
+        }
+
+        /** Même arrondi que le backend (cent supérieur) pour rester cohérent. */
+        function convertedAmount(xofAmount, network) {
+            const rate = Number(network && network.xof_rate);
+            if (!Number.isFinite(rate) || rate <= 0) return null;
+            return Math.ceil((xofAmount / rate) * 100) / 100;
+        }
+
+        /** Aperçu du montant dans la devise de l'opérateur choisi (multi-pays). */
+        function updateLocalAmount() {
+            const note = document.getElementById('localPriceNote');
+            if (!note) return;
+            const network = selectedNetwork();
+            if (!network || network.currency === 'XOF') {
+                note.classList.add('hidden');
+                note.textContent = '';
+                return;
+            }
+            const totalXof = calculatePrice(parseInt(document.getElementById('quantite_hidden').value, 10));
+            const local = convertedAmount(totalXof, network);
+            note.classList.remove('hidden');
+            if (local == null) {
+                note.textContent = '⚠️ Conversion indisponible pour ' + network.currency + ' — choisissez un autre opérateur.';
+            } else {
+                note.textContent = '≈ ' + formatLocalAmount(local, network.currency) + ' à payer via ' + network.name;
+            }
         }
 
         function updateOtpBlock() {
@@ -769,7 +828,8 @@
             }
         }
 
-        async function loadPaymentOptions() {            const select = document.getElementById('reseau');
+        async function loadPaymentOptions() {
+            const select = document.getElementById('reseau');
             if (!select) return;
             let networks = [];
             try {
@@ -780,8 +840,8 @@
             } catch (error) {
                 console.warn('Options SasPay indisponibles, repli local :', error.message);
                 networks = [
-                    { country: 'TG', currency: 'XOF', network: 'moov_tg', name: 'Moov Money Togo', otp_required: false },
-                    { country: 'TG', currency: 'XOF', network: 'togocel', name: 'Togocel Money', otp_required: false },
+                    { country: 'TG', countryName: 'Togo', currency: 'XOF', network: 'moov_tg', name: 'Moov Money Togo', otp_required: false, xof_rate: 1 },
+                    { country: 'TG', countryName: 'Togo', currency: 'XOF', network: 'togocel', name: 'Togocel Money', otp_required: false, xof_rate: 1 },
                 ];
             }
 
@@ -798,17 +858,40 @@
 
             const placeholder = document.createElement('option');
             placeholder.value = '';
-            placeholder.textContent = 'Sélectionnez votre opérateur';
+            placeholder.textContent = 'Sélectionnez votre pays et votre opérateur';
             select.appendChild(placeholder);
 
+            // Regroupement par pays : un client en Côte d'Ivoire, au Ghana ou au
+            // Cameroun ne voit pas 60 opérateurs en vrac.
+            const groups = new Map();
             networks.forEach((network) => {
-                const option = document.createElement('option');
-                option.value = network.network;
-                option.textContent = network.name + (network.otp_required ? ' (OTP requis)' : '');
-                select.appendChild(option);
+                const key = network.country || '??';
+                if (!groups.has(key)) {
+                    groups.set(key, {
+                        name: network.countryName || key,
+                        currency: network.currency || 'XOF',
+                        networks: [],
+                    });
+                }
+                groups.get(key).networks.push(network);
             });
 
+            [...groups.entries()]
+                .sort((a, b) => a[1].name.localeCompare(b[1].name, 'fr'))
+                .forEach(([, group]) => {
+                    const optgroup = document.createElement('optgroup');
+                    optgroup.label = group.name + ' — ' + group.currency;
+                    group.networks.forEach((network) => {
+                        const option = document.createElement('option');
+                        option.value = network.network;
+                        option.textContent = network.name + (network.otp_required ? ' (OTP requis)' : '');
+                        optgroup.appendChild(option);
+                    });
+                    select.appendChild(optgroup);
+                });
+
             updateOtpBlock();
+            updateLocalAmount();
         }
 
         function showSmsOtpPrompt() {
@@ -1025,7 +1108,12 @@
                 }
 
                 // 3b) Push direct : le client confirme sur son téléphone, on sonde le statut.
-                showFormMessage('📲 Une demande de paiement a été envoyée sur votre téléphone. Saisissez votre code Mobile Money pour confirmer.<br><br><span class="text-sm opacity-80">Montant : ' + Number(order.totalAmount).toLocaleString('fr-FR') + ' FCFA</span>', 'info');
+                const charged = (payPayload.order && payPayload.order.chargeAmount) || order.totalAmount;
+                const chargedCurrency = (payPayload.order && payPayload.order.chargeCurrency) || order.currency || 'XOF';
+                const chargedLabel = chargedCurrency === 'XOF'
+                    ? Number(charged).toLocaleString('fr-FR') + ' FCFA'
+                    : formatLocalAmount(charged, chargedCurrency);
+                showFormMessage('📲 Une demande de paiement a été envoyée sur votre téléphone. Saisissez votre code Mobile Money pour confirmer.<br><br><span class="text-sm opacity-80">Montant : ' + chargedLabel + '</span>', 'info');
                 showSmsOtpPrompt();
                 startPolling(order.id);
             } catch (error) {
@@ -1049,7 +1137,10 @@
 
         // Chargement des opérateurs mobile money
         const reseauSelect = document.getElementById('reseau');
-        if (reseauSelect) reseauSelect.addEventListener('change', updateOtpBlock);
+        if (reseauSelect) reseauSelect.addEventListener('change', function () {
+            updateOtpBlock();
+            updateLocalAmount();
+        });
         const confirmOtpBtn = document.getElementById('confirmOtpBtn');
         if (confirmOtpBtn) confirmOtpBtn.addEventListener('click', confirmSmsOtp);
         loadPaymentOptions();

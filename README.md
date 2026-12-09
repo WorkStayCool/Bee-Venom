@@ -55,7 +55,27 @@ SASPAY_COUNTRY=TG
 
 - `SASPAY_API_KEY` : `sk_test_...` en développement, `sk_live_...` en production. **Uniquement côté serveur.**
 - `SASPAY_ENV=sandbox` utilise `https://sandbox-api.saspay.me/api/v1` ; `production` utilise `https://api.saspay.me/api/v1`.
-- `SASPAY_COUNTRY` : `TG`, `BJ`, `CI`… ou `ALL` pour proposer tous les pays.
+- `SASPAY_COUNTRY` : `TG`, `BJ`, `CI`… ou `ALL` pour proposer tous les pays. Avec `ALL`, la liste réelle des opérateurs (66 réseaux mobile money) est groupée par pays dans le formulaire.
+- `APP_URL` = URL publique du **frontend** (la landing page). Elle sert à construire le `return_url` envoyé à SasPay. Ex. `https://workstaycool.github.io/Bee-Venom`. En local : `http://localhost:5500`.
+
+### Paiement multi-pays (`SASPAY_COUNTRY=ALL`)
+
+Les prix Bee-Venom sont définis en **FCFA (XOF)**. Si le client paie avec un réseau
+d'un autre pays, le backend convertit automatiquement le montant dans la devise du
+réseau (`GHS`, `NGN`, `KES`, `XAF`, `USD`…) :
+
+- source des taux : `GET /exchange-rates/` de SasPay (aucun taux codé en dur) ;
+- conversion faite **uniquement côté serveur**, arrondie au cent supérieur, puis
+  sérialisée en chaîne décimale (`"500.00"`) ;
+- le montant FCFA et le montant local sont tous les deux enregistrés sur la commande
+  (`totalAmount` en XOF, `chargeAmount` / `chargeCurrency` pour le réseau) ;
+- la vérification `SUCCESS` compare `requested_amount` au **montant local** envoyé ;
+- si SasPay ne fournit aucun chemin de conversion (ex. `MZN`, `ETB`, `SLE`, `LSL`),
+  le paiement est refusé avec un message clair (`currency_not_supported`) au lieu
+  d'inventer un taux.
+
+Le formulaire affiche un aperçu du montant local (ex. « ≈ 900 GHS à payer via MTN
+MoMo Ghana ») dès qu'un opérateur non-XOF est sélectionné.
 
 ### Lancer en local
 
@@ -72,14 +92,23 @@ Le frontend appelle `http://localhost:3000` par défaut.
 
 ### Webhook SasPay
 
-Dans le tableau de bord SasPay (Webhooks), créez un point de réception :
+Le webhook est une URL **de votre backend**, pas de GitHub Pages. GitHub Pages ne peut
+héberger que des fichiers statiques (HTML/CSS/JS) : il ne peut pas exécuter Node.js,
+donc pas recevoir de webhook. Il faut donc déployer `server/` sur un hébergeur Node.
 
-```
-https://VOTRE-BACKEND/webhooks/saspay
-```
+1. Déployez `server/` (Render, Railway, Fly.io, VPS…). Vous obtenez une URL publique,
+   par exemple `https://beevenom-api.onrender.com`.
+2. Dans le tableau de bord SasPay → **Webhooks** → créer un point de réception :
 
-Abonnez-le à `transaction.success`, `transaction.failed`, `transaction.cancelled`.
-Copiez le `signing_secret` **immédiatement** (affiché une seule fois) dans `SASPAY_WEBHOOK_SECRET`.
+   ```
+   https://beevenom-api.onrender.com/webhooks/saspay
+   ```
+
+3. Abonnez-le à `transaction.success`, `transaction.failed`, `transaction.cancelled`.
+4. Copiez le `signing_secret` **immédiatement** (affiché une seule fois) dans la
+   variable `SASPAY_WEBHOOK_SECRET` de votre hébergeur, puis redéployez.
+5. Vérifiez `GET /api/health` → `"webhookConfigured": true`.
+6. Déclenchez un `webhook.test` depuis le dashboard : le backend doit répondre `200`.
 
 Le backend vérifie la signature HMAC SHA-256 sur le **corps brut**, rejette tout horodatage de plus de 300 s, répond vite en 2xx et traite l'événement de façon idempotente.
 
@@ -122,18 +151,58 @@ META_CAPI_TOKEN=...
 
 ## 2. En production
 
-1. Déployez `server/` sur un hébergeur Node (Render, Railway, VPS, Cloud Run…).
-2. Définissez `APP_URL` = URL publique du frontend, et `CORS_ORIGINS` si besoin.
-3. Dans `index.html`, avant le script principal, pointez vers le backend :
+### Cas de ce site : frontend sur GitHub Pages
 
-   ```html
-   <script>window.BEEVENOM_API_BASE = 'https://api.votre-domaine.com';</script>
+GitHub Pages héberge `index.html` (statique) mais **pas** le backend. Le déploiement
+se fait donc en deux parties.
+
+#### a) Backend sur Render (exemple, gratuit pour tester)
+
+1. Poussez le dossier `server/` dans le dépôt GitHub.
+2. Sur Render : **New → Web Service**, racine du service = `server`.
+   - Build : `npm install`
+   - Start : `npm start`
+3. Variables d'environnement à définir dans Render :
+
+   ```env
+   APP_URL=https://workstaycool.github.io/Bee-Venom
+   CORS_ORIGINS=https://workstaycool.github.io
+   SASPAY_API_KEY=sk_test_...        # puis sk_live_... en réel
+   SASPAY_ENV=sandbox                # puis production
+   SASPAY_WEBHOOK_SECRET=...         # copié depuis le dashboard SasPay
+   SASPAY_COUNTRY=ALL
+   TRUST_PROXY=1
+   DATA_DIR=/var/data                # voir l'avertissement ci-dessous
    ```
 
-   (ou laissez vide si le backend est servi sur le même domaine).
-4. Passez `SASPAY_ENV=production` et `SASPAY_API_KEY=sk_live_...`.
-5. Whitelistez l'IP du serveur dans SasPay **seulement si** vous faites des retraits.
-6. Déployez le frontend sur Firebase Hosting / Netlify / Vercel.
+4. Créez le webhook dans SasPay avec `https://VOTRE-SERVICE.onrender.com/webhooks/saspay`.
+
+> ⚠️ **Render gratuit** : le disque est éphémère et le service s'endort. Le fichier
+> `orders.json` peut être perdu à chaque redéploiement, ce qui casse le suivi et
+> l'idempotence. Pour vendre réellement, ajoutez un **disque persistant** (Render
+> Disk monté sur `/var/data` avec `DATA_DIR=/var/data`) ou remplacez `server/src/orders.js`
+> par une vraie base (PostgreSQL/SQLite hébergé).
+
+#### b) Frontend sur GitHub Pages
+
+Dans `index.html`, **avant** le script principal, indiquez l'URL publique du backend :
+
+```html
+<script>
+  window.BEEVENOM_API_BASE = 'https://VOTRE-SERVICE.onrender.com';
+</script>
+```
+
+Sans cette ligne, la page publique essaierait d'appeler `http://localhost:3000`
+(la console affiche un avertissement explicite). `CORS_ORIGINS` doit contenir
+l'origine exacte `https://workstaycool.github.io` (sans le chemin `/Bee-Venom`).
+
+#### c) Passage en réel
+
+1. Remplacez `SASPAY_API_KEY` par `sk_live_...` et `SASPAY_ENV=production`.
+2. Vérifiez que l'URL de base appelée est bien `https://api.saspay.me/api/v1`.
+3. Whitelistez l'IP du serveur dans SasPay **seulement si** vous faites des retraits.
+4. Testez avec un petit montant réel avant d'ouvrir au public.
 
 ---
 
@@ -154,9 +223,9 @@ Voir `AGENTS.md` et `SKILL.md` pour le détail.
 
 | Offre | Quantité | Prix normal | Prix promo (fêtes) |
 |---|---|---|---|
-| Simple | 1 | 25 000 FCFA | 20 000 FCFA |
-| Pack Promo | 2 | 46 000 FCFA | 36 000 FCFA |
-| Pack Famille | 5 | 115 000 FCFA | 90 000 FCFA |
+| Simple | 1 | 25 000 FCFA | 20 000 FCFA (unitaire) |
+| Pack Promo | 2 | 46 000 FCFA (23 000/u) | 36 000 FCFA (18 000/u) |
+| Pack Famille | 5 | 100 000 FCFA (20 000/u) | 75 000 FCFA (15 000/u) |
 
 Promotions automatiques selon la date (côté client **et** serveur) :
 - Fête de fin d'année : 1 nov → 3 janv
@@ -169,9 +238,11 @@ Livraison gratuite sur toutes les commandes.
 ## 5. Tester
 
 1. `GET /api/health` → `saspayConfigured: true`, `environment: "sandbox"`.
-2. `GET /api/payment-options` → liste des opérateurs.
-3. Passez une commande test avec un numéro de test SasPay (sandbox).
-4. Vérifiez le statut jusqu'à `SUCCESS`.
+2. `GET /api/payment-options` → liste des opérateurs, groupée par pays, avec `xof_rate`.
+3. Passez une commande test avec un **numéro sandbox magique** (dernier chiffre) :
+   `0` = succès, `1` = échec, `2` = solde insuffisant, `9` = reste PENDING.
+   Ex. `+22890123450` (Togo, succès) ou `+233201234567` (Ghana, succès en GHS).
+4. Vérifiez le statut jusqu'à `SUCCESS` (livraison unique).
 5. Déclenchez `webhook.test` depuis le dashboard pour valider la signature.
 6. Ne passez en `sk_live_` qu'après ces étapes, avec un petit montant réel.
 

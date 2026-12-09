@@ -140,6 +140,8 @@ export function createSasPayClient({ apiKey, baseUrl, timeoutMs = DEFAULT_TIMEOU
   return {
     /** GET /pricing/my-rates/ — tarifs et exigences OTP par réseau. */
     listMyRates: () => request('/pricing/my-rates/'),
+    /** GET /exchange-rates/ — taux de conversion (lecture seule), paginé. */
+    listExchangeRates: (page = 1) => request(`/exchange-rates/?page=${page}&page_size=100`),
     /** POST /payments/softpay/ — initiation d'un paiement mobile money. */
     softpay: (payload, idempotencyKey) =>
       request('/payments/softpay/', { method: 'POST', body: payload, idempotencyKey }),

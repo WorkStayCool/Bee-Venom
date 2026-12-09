@@ -7,6 +7,7 @@ import { SasPayError, createSasPayClient, unwrap } from './saspay.js';
 import { OrderStore } from './orders.js';
 import { PACK_QUANTITY, computeOrderPrice, toDecimalString } from './money.js';
 import { buildNetworkCatalog, staticCatalog } from './networks.js';
+import { getRateGraph, quoteFromXof, ratesForCurrencies } from './currency.js';
 import { createNotifier } from './notify.js';
 import { createMetaCapi } from './meta.js';
 import { verifyWebhookSignature } from './webhook.js';
@@ -97,6 +98,11 @@ function publicOrder(order) {
     paid: order.status === 'PAID',
     network: order.network,
     networkName: order.networkName,
+    // Montant réellement demandé au réseau : peut être dans une devise locale
+    // convertie depuis les FCFA (SASPAY_COUNTRY=ALL).
+    chargeAmount: order.chargeAmount || order.totalAmount,
+    chargeCurrency: order.chargeCurrency || order.currency,
+    exchangeRate: order.exchangeRate || 1,
     paymentStatus: order.paymentStatus,
     reviewReason: order.reviewReason || null,
     createdAt: order.createdAt,
@@ -167,7 +173,9 @@ async function resolveNetwork(networkCode, country) {
 /** Marque la commande payée une seule fois (idempotent) et notifie le vendeur. */
 async function markPaid(order, transaction) {
   // Défense en profondeur : le montant vérifié doit correspondre au montant attendu.
-  const expected = Number(order.totalAmount);
+  // Attention : avec une devise locale (GHS, KES...), le montant demandé au réseau
+  // est `chargeAmount` (converti), pas `totalAmount` (FCFA).
+  const expected = Number(order.chargeAmount || order.totalAmount);
   const received = Number(transaction?.requested_amount ?? transaction?.amount);
 
   if (Number.isFinite(received) && Number.isFinite(expected) && Math.abs(received - expected) > 0.01) {
@@ -293,7 +301,27 @@ app.get(
   asyncHandler(async (req, res) => {
     const country = String(req.query.country || config.saspay.country || 'TG').toUpperCase();
     const { networks, source } = await getMobileMoneyNetworks(country);
-    res.json({ country, source, networks });
+
+    // Taux « 1 unité de devise = X FCFA » pour afficher un aperçu du montant local.
+    // Si SasPay est indisponible, on renvoie simplement xof_rate: null (le backend
+    // refusera de convertir au moment du paiement, sans jamais inventer un taux).
+    let xofRates = {};
+    if (saspay) {
+      try {
+        xofRates = ratesForCurrencies(await getRateGraph(saspay), networks.map((item) => item.currency));
+      } catch (error) {
+        console.warn('[SasPay] taux de change indisponibles :', error.message);
+      }
+    }
+
+    res.json({
+      country,
+      source,
+      networks: networks.map((item) => ({
+        ...item,
+        xof_rate: item.currency === 'XOF' ? 1 : (xofRates[item.currency] ?? null),
+      })),
+    });
   }),
 );
 
@@ -409,9 +437,33 @@ app.post(
 
     const { first_name, last_name } = splitName(order.customer.nom);
 
+    // Conversion FCFA -> devise du réseau quand le pays choisi n'utilise pas le XOF
+    // (SASPAY_COUNTRY=ALL : GHS, KES, NGN, XAF, USD...). Taux uniquement fournis
+    // par SasPay : si aucun chemin de conversion, on refuse au lieu d'inventer.
+    let quote = {
+      amount: toDecimalString(Number(order.totalAmount)),
+      currency: order.currency || 'XOF',
+      rate: 1,
+      exact: true,
+    };
+    if (quote.currency !== net.currency) {
+      try {
+        quote = quoteFromXof(Number(order.totalAmount), net.currency, await getRateGraph(saspay));
+      } catch (error) {
+        throw new HttpError(error.status || 502, error.message, error.code || 'currency_conversion_failed');
+      }
+    }
+    if (net.minAmount != null && Number(quote.amount) < net.minAmount) {
+      throw new HttpError(
+        422,
+        `Le montant minimum accepté par ${net.name} est de ${net.minAmount} ${net.currency}.`,
+        'amount_below_minimum',
+      );
+    }
+
     const payload = {
-      amount: order.totalAmount,
-      currency: net.currency,
+      amount: quote.amount,
+      currency: quote.currency,
       country: net.country,
       network: net.network,
       description: `Bee Venom ${order.pack} x${order.quantity}`.slice(0, 255),
@@ -452,7 +504,11 @@ app.post(
       network: net.network,
       networkName: net.name,
       country: net.country,
-      currency: net.currency,
+      // `currency` reste la devise de référence de la commande (XOF) ;
+      // le montant réellement demandé au réseau est `chargeAmount` / `chargeCurrency`.
+      chargeAmount: quote.amount,
+      chargeCurrency: quote.currency,
+      exchangeRate: quote.rate,
       paymentStatus: data?.status || 'PENDING',
       checkoutUrl: data?.checkout_url || '',
       instructions: data?.instructions || '',
