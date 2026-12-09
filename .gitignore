@@ -1,0 +1,23 @@
+# Dépendances
+node_modules/
+server/node_modules/
+
+# Secrets — ne jamais committer
+.env
+server/.env
+*.env.local
+!.env.example
+
+# Données locales (commandes)
+server/data/
+data/
+
+# Logs / divers
+*.log
+.playwright-mcp/
+.DS_Store
+Thumbs.db
+
+# Artefacts de build
+dist/
+build/

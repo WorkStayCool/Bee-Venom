@@ -149,12 +149,17 @@ const STRIPE_SECRET_KEY = 'sk_live_Bs3os_4jy4M-rAnFjwilL6g-KykttHpUkZ7gwP6_29E';
 
 ## Notes for Future Maintenance
 
-### Changing Stripe API Key
-```javascript
-// Line 477 - Replace with new secret key from https://dashboard.stripe.com/apikeys
-const STRIPE_SECRET_KEY = 'sk_live_NEW_KEY_HERE';
-const STRIPE_PUBLISHABLE_KEY = 'pk_live_NEW_PUBLISHABLE_KEY_HERE';
+### Paiement (SasPay — mobile money uniquement)
+Stripe a été retiré du projet. Toute la logique de paiement vit dans `server/` :
+
+```bash
+cd server
+copy .env.example .env
+# puis renseigner SASPAY_API_KEY (sk_test_... / sk_live_...), SASPAY_WEBHOOK_SECRET, APP_URL
 ```
+
+Aucune clé ne doit jamais revenir dans `index.html`. Voir `README.md` pour le détail
+(softpay, `/verify/`, webhook signé, idempotence).
 
 ### Modifying Promo Dates
 Edit `getCurrentPromo()` function (lines 497-525):
@@ -174,4 +179,39 @@ Edit constants at lines 485-494:
 
 ---
 
-**Checkpoint saved:** 2026-12-09 05:30 UTC
+---
+
+## Migration paiement : Stripe → SasPay Mobile Money (2026-12-09)
+
+### Frontend (`index.html`)
+- Suppression totale de Stripe (constantes `sk_live_...`, `createStripeCheckoutSession`, redirection Checkout).
+- Suppression des tokens Green API et Meta CAPI du navigateur (secrets compromis → à révoquer).
+- Nouveau bloc « Paiement Mobile Money » : sélecteur d'opérateur chargé via `GET /api/payment-options`,
+  champ OTP (pré-paiement et post-push SMS), bouton `PAYER PAR MOBILE MONEY`.
+- Flux : `POST /api/orders` → `POST /api/orders/{id}/pay` → redirection si `checkout_url`, sinon
+  push USSD + polling `GET /api/orders/{id}/status` toutes les 4 s (max 3 min).
+- `Purchase` Pixel avec `eventID: purchase-<order_id>` (dédup avec CAPI serveur).
+- Retour de page hébergée : `?order=<id>` → vérification serveur (jamais de livraison sur le retour).
+- Correction : `let packListenersBound` déclaré avant le premier `initPackSelection()` (TDZ).
+
+### Backend (`server/`)
+- `POST /api/orders` : validation + **montant recalculé** (`money.js`), commande stockée.
+- `POST /api/orders/:id/pay` : `POST /payments/softpay/` avec `Idempotency-Key` stable ;
+  si un paiement est déjà `PENDING`, vérifie puis réutilise l'intention (aucun second débit).
+- `GET /api/orders/:id/status` : `GET /payments/{id}/verify/` puis livraison **uniquement si `SUCCESS`**.
+- `POST /api/orders/:id/confirm-otp` : OTP post-push SMS.
+- `POST /webhooks/saspay` : HMAC SHA-256 sur corps brut, fenêtre 300 s, réponse 2xx immédiate.
+- Montant vérifié ≠ attendu → statut `REVIEW`, livraison bloquée, alerte vendeur.
+- Rate limiting en mémoire (commandes/paiements), notifications WhatsApp/Formspree et Meta CAPI serveur.
+
+### Tests exécutés (sans clé SasPay réelle)
+- Signature webhook : valide → 200, invalide → 403, horodatage > 300 s → 403.
+- Contre un mock SasPay : montant `"20000.00"`, `Idempotency-Key` présent, un seul softpay,
+  `verify` → `PAID` idempotent, webhook signé → `PAID`, montant faux → `REVIEW`.
+- Navigateur : options chargées, submit → push simulé, polling → « Paiement confirmé », 0 erreur JS.
+
+### Non vérifié (à faire avec une vraie clé)
+- Appels réels `sk_test_...` sandbox, codes réseau Togo réels (Moov/Togocel), OTP opérateur,
+  webhook réel depuis le dashboard, montants/frais réels.
+
+**Checkpoint saved:** 2026-12-09 15:05 UTC
