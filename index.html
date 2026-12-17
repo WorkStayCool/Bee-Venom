@@ -67,9 +67,106 @@
         .text-gold { color: #B8860B; }
         .animate-pulse-slow { animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
         .scroll-mt-20 { scroll-margin-top: 5rem; }
+
+        /* ============================================================
+           PANNEAU DE COMMANDE FIXE (desktop ≥ 1280px)
+           Le formulaire reste unique dans le DOM : il est simplement
+           sorti du flux et épinglé à droite. Sur mobile/tablette, rien
+           ne change (il reste dans la section #commander).
+           ============================================================ */
+        @media (min-width: 1280px) {
+            body { padding-right: 440px; }
+            #commander { padding: 0 !important; }
+            #commander > .container { max-width: none !important; padding: 0 !important; }
+
+            #orderPanel {
+                position: fixed;
+                top: 0;
+                right: 0;
+                bottom: 0;
+                width: 440px;
+                height: 100vh;
+                overflow-y: auto;
+                overflow-x: hidden;
+                margin: 0 !important;
+                max-width: none !important;
+                border-radius: 0 !important;
+                border: 0 !important;
+                border-left: 1px solid #27272a !important;
+                padding: 1.25rem !important;
+                background: #09090b !important;
+                box-shadow: -24px 0 60px rgba(0, 0, 0, 0.55);
+                z-index: 45;
+                scrollbar-width: thin;
+                scrollbar-color: #3f3f46 transparent;
+                scrollbar-gutter: stable;
+            }
+            #orderPanel::-webkit-scrollbar { width: 8px; }
+            #orderPanel::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 8px; }
+
+            /* On masque les éléments décoratifs trop hauts dans le panneau */
+            #orderPanel .panel-hide { display: none !important; }
+            #orderPanel h2 { font-size: 1.4rem !important; margin-bottom: 0.35rem !important; }
+            #orderPanel .text-center.mb-12 { margin-bottom: 0.9rem !important; }
+
+            /* Compactage : le panneau doit tenir sans scroll sur un écran 900px */
+            #orderPanel #orderForm > * + * { margin-top: 0.9rem !important; }
+            #orderPanel #orderForm label {
+                font-size: 0.72rem !important;
+                letter-spacing: 0.06em;
+            }
+            #orderPanel #orderForm input:not([type="hidden"]):not([type="radio"]),
+            #orderPanel #orderForm select {
+                padding: 0.65rem 0.85rem !important;
+                font-size: 0.95rem !important;
+                border-radius: 0.8rem !important;
+            }
+            #orderPanel #packSelection {
+                grid-template-columns: 1fr !important;
+                gap: 0.45rem !important;
+            }
+            #orderPanel .pack-option > div { padding: 0.6rem 0.85rem !important; }
+            #orderPanel .pack-option .text-lg { font-size: 0.72rem !important; margin-bottom: 0.1rem !important; }
+            #orderPanel .pack-option .text-4xl { font-size: 1rem !important; }
+            #orderPanel .pack-option .text-xl { font-size: 0.9rem !important; }
+            #orderPanel .pack-option .text-sm { font-size: 0.7rem !important; }
+            #orderPanel #priceDisplay { padding: 0.85rem !important; }
+            #orderPanel #priceDisplay .text-lg { font-size: 0.75rem !important; }
+            #orderPanel #totalPrice { font-size: 1.9rem !important; line-height: 1.1; }
+            #orderPanel #priceDetail { font-size: 0.8rem !important; }
+            #orderPanel #localPriceNote { font-size: 0.85rem !important; }
+            #orderPanel #submitBtn {
+                padding: 0.95rem !important;
+                font-size: 1.05rem !important;
+                border-radius: 1rem !important;
+            }
+            #orderPanel #formMessage { padding: 0.7rem !important; font-size: 0.85rem !important; }
+            #orderPanel #reseauHelp, #orderPanel #otpHelp { font-size: 0.7rem !important; }
+
+            /* Le bouton flottant devient inutile : le formulaire est toujours visible */
+            #floatingCta { display: none !important; }
+        }
     </style>
 </head>
 <body class="bg-black text-white">
+
+    <script>
+        /* CTA "commander" : sur desktop le formulaire est déjà visible dans le
+           panneau fixe, on met le focus sur le premier champ ; sur mobile on
+           défile jusqu'à la section de commande. */
+        function goToOrder() {
+            const isPanel = window.matchMedia('(min-width: 1280px)').matches;
+            const nameInput = document.querySelector('#orderForm input[name="nom"]');
+            if (isPanel && nameInput) {
+                nameInput.focus({ preventScroll: true });
+                nameInput.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                return false;
+            }
+            const target = document.getElementById('commander');
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
+            return false;
+        }
+    </script>
 
     <!-- Header -->
     <nav class="bg-zinc-900 border-b border-yellow-600 py-4 sticky top-0 z-50">
@@ -78,7 +175,7 @@
                 <img src="images/logo.png" alt="Logo" class="h-10">
                 <span class="text-2xl font-bold tracking-tighter text-white">BEE<span class="text-yellow-500">VENOM</span></span>
             </a>
-            <a href="#" onclick="document.getElementById('commander').scrollIntoView({behavior:'smooth'}); return false;" class="bg-yellow-500 text-black px-6 py-2 rounded-full font-bold hover:bg-yellow-400 transition-all">COMMANDER</a>
+            <a href="#commander" onclick="return goToOrder();" class="bg-yellow-500 text-black px-6 py-2 rounded-full font-bold hover:bg-yellow-400 transition-all">COMMANDER</a>
         </div>
     </nav>
 
@@ -100,7 +197,7 @@
                 L'énergie du BOSS à tout moment. Améliorez vos performances, soutenez votre prostate et retrouvez une vigueur légendaire.
             </p>
             <div class="flex flex-col md:flex-row gap-6 items-center">
-                <a href="#" onclick="document.getElementById('commander').scrollIntoView({behavior:'smooth'}); return false;" class="bg-yellow-500 text-black text-2xl px-12 py-5 rounded-md font-bold hover:scale-105 transition-transform w-full md:w-auto shadow-[0_0_20px_rgba(255,215,0,0.5)]">
+                <a href="#commander" onclick="return goToOrder();" class="bg-yellow-500 text-black text-2xl px-12 py-5 rounded-md font-bold hover:scale-105 transition-transform w-full md:w-auto shadow-[0_0_20px_rgba(255,215,0,0.5)]">
                     JE VEUX MA VIGUEUR <i class="fas fa-bolt ml-2"></i>
                 </a>
                 <div class="bg-zinc-800/80 p-4 rounded-xl border border-yellow-500/50" id="heroPriceDisplay">
@@ -338,14 +435,14 @@
     <!-- ORDER FORM SECTION -->
     <section id="commander" class="py-24 bg-black scroll-mt-20">
         <div class="container mx-auto px-4">
-            <div class="max-w-5xl mx-auto bg-zinc-900 p-8 md:p-16 rounded-[3rem] border-4 border-yellow-500 relative shadow-[0_0_100px_rgba(255,215,0,0.1)]">
-                <div class="absolute -top-10 left-1/2 -translate-x-1/2 bg-yellow-500 text-black px-12 py-4 rounded-full font-black text-2xl shadow-xl">
+            <div id="orderPanel" class="max-w-5xl mx-auto bg-zinc-900 p-8 md:p-16 rounded-[3rem] border-4 border-yellow-500 relative shadow-[0_0_100px_rgba(255,215,0,0.1)]">
+                <div class="panel-hide absolute -top-10 left-1/2 -translate-x-1/2 bg-yellow-500 text-black px-12 py-4 rounded-full font-black text-2xl shadow-xl">
                     COMMANDEZ ICI
                 </div>
                 
                 <div class="text-center mb-12">
                     <h2 class="text-5xl font-bold text-yellow-500 mb-4">LIVRAISON EN 24H/48H</h2>
-                    <p class="text-2xl text-gray-400">Livraison gratuite — Paiement Mobile Money sécurisé.</p>
+                    <p class="panel-hide text-2xl text-gray-400">Livraison gratuite — Paiement Mobile Money sécurisé.</p>
                 </div>
 
                 <!-- Messages de confirmation / erreur -->
@@ -461,7 +558,7 @@
                     </button>
                 </form>
                 
-                <div class="mt-12 flex flex-wrap justify-center gap-8 opacity-60">
+                <div class="panel-hide mt-12 flex flex-wrap justify-center gap-8 opacity-60">
                     <div class="flex items-center gap-2"><i class="fas fa-shield-alt text-yellow-500"></i> Qualité Premium</div>
                     <div class="flex items-center gap-2"><i class="fas fa-truck text-yellow-500"></i> Livraison Rapide & GRATUITE</div>
                     <div class="flex items-center gap-2"><i class="fas fa-mobile-screen-button text-yellow-500"></i> Paiement Mobile Money (SasPay)</div>
@@ -471,7 +568,7 @@
     </section>
 
     <!-- FLOATING CTA BUTTON -->
-    <button id="floatingCta" onclick="document.getElementById('commander').scrollIntoView({behavior:'smooth'});" class="fixed bottom-6 right-6 z-50 bg-yellow-500 text-black px-8 py-4 rounded-full font-black text-xl shadow-[0_10px_40px_rgba(255,215,0,0.5)] hover:scale-110 transition-all animate-bounce flex items-center gap-3">
+    <button id="floatingCta" onclick="goToOrder();" class="fixed bottom-6 right-6 z-50 bg-yellow-500 text-black px-8 py-4 rounded-full font-black text-xl shadow-[0_10px_40px_rgba(255,215,0,0.5)] hover:scale-110 transition-all animate-bounce flex items-center gap-3">
         <i class="fas fa-bolt text-2xl"></i>
         <span class="hidden sm:inline">JE VEUX MA VIGUEUR</span>
     </button>
