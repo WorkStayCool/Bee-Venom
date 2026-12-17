@@ -77,8 +77,8 @@
         #commander > .container { max-width: none !important; margin: 0 !important; padding: 0 !important; }
 
         #orderPanel {
-            position: fixed;
-            top: 80px;
+            position: static;
+            top: auto;
             left: 10px;
             right: 10px;
             width: auto;
@@ -90,7 +90,7 @@
             border: 2px solid #eab308;
             border-radius: 24px;
             padding: 14px;
-            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+            margin-top: auto;
             scrollbar-width: thin;
             scrollbar-color: #3f3f46 transparent;
         }
@@ -131,11 +131,9 @@
             body { padding-right: 380px; }
             nav { margin-right: -380px; }
             #orderPanel {
-                top: 84px;
-                left: auto;
-                right: 16px;
+                margin-top: 0;
                 width: 344px;
-                max-height: calc(100dvh - 100px);
+                max-height: none;
                 border-radius: 28px;
                 padding: 16px;
             }
@@ -144,7 +142,7 @@
         @media (max-width: 1023px) {
             #orderPanel {
                 top: auto;
-                bottom: 80px;
+                bottom: auto;
                 left: 10px;
                 right: 10px;
                 width: calc(100% - 20px);
@@ -263,6 +261,80 @@
                 </div>
             </div>
         </div>
+        
+        <!-- Formulaire transparent en bas de la section héro -->
+        <div id="orderPanel" class="order-form-hero">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-lg font-bold text-yellow-500 leading-none">MA COMMANDE</h2>
+                <span class="text-[10px] text-green-400 font-bold uppercase flex items-center gap-1"><i class="fas fa-truck"></i> <span id="deliveryText">Livraison gratuite</span></span>
+            </div>
+
+            <!-- Messages de confirmation / erreur -->
+            <div id="formMessage" class="hidden mb-2 p-2 rounded-xl text-center text-xs font-bold"></div>
+
+            <!-- FORMULAIRE COMMANDE + PAIEMENT MOBILE MONEY (SASPAY VIE LE BACKEND) -->
+            <form id="orderForm" method="POST" class="space-y-2.5">
+                <!-- Champs essentiels : Nom, Numéro, Ville, Email -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="nom" class="block text-yellow-500 font-black text-[11px] uppercase tracking-wider mb-0.5">Nom</label>
+                        <input id="nom" type="text" name="nom" required placeholder="Jean Koffi" class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
+                    </div>
+                    <div>
+                        <label for="telephone" class="block text-yellow-500 font-black text-[11px] uppercase tracking-wider mb-0.5">Numéro</label>
+                        <input id="telephone" type="tel" name="telephone" required placeholder="+228 98 72 27 06" class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
+                    </div>
+                    <div>
+                        <label for="adresse" class="block text-yellow-500 font-black text-[11px] uppercase tracking-wider mb-0.5">Ville</label>
+                        <input id="adresse" type="text" name="adresse" required placeholder="Lomé" class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
+                    </div>
+                    <div>
+                        <label for="email" class="block text-yellow-500 font-black text-[11px] uppercase tracking-wider mb-0.5">Email</label>
+                        <input id="email" type="email" name="email" placeholder="jean@email.com" class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
+                    </div>
+                </div>
+
+                <!-- Quantité libre : 1 par défaut (les bulles flottantes règlent 2 ou 5) -->
+                <div class="flex items-center justify-between gap-2 bg-black/40 border border-zinc-800 rounded-xl px-2.5 py-1.5">
+                    <label for="quantite" class="text-yellow-500 font-black text-[11px] uppercase tracking-wider">Quantité</label>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="qtyMinus" aria-label="Diminuer la quantité" class="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-600 text-yellow-500 font-black text-base leading-none flex items-center justify-center hover:bg-zinc-700">−</button>
+                        <input id="quantite" name="quantite" type="number" min="1" max="50" step="1" value="1" inputmode="numeric" aria-label="Nombre de produits" class="w-12 text-center bg-black border-2 border-zinc-700 text-white rounded-lg py-1 font-black text-base focus:border-yellow-500 outline-none">
+                        <button type="button" id="qtyPlus" aria-label="Augmenter la quantité" class="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-600 text-yellow-500 font-black text-base leading-none flex items-center justify-center hover:bg-zinc-700">+</button>
+                    </div>
+                </div>
+
+                <!-- Affichage du prix dynamique -->
+                <div id="priceDisplay" class="bg-black/50 border-2 border-yellow-500 rounded-xl px-3 py-2 text-center">
+                    <div class="flex items-center justify-center gap-2">
+                        <span class="text-yellow-500 font-black text-[10px] uppercase tracking-wider">Total</span>
+                        <span id="totalPrice" class="text-2xl font-black text-yellow-500 leading-none">20 000 FCFA</span>
+                    </div>
+                    <div id="priceDetail" class="text-gray-400 text-[11px] mt-0.5">1 produit × 20 000 FCFA</div>
+                    <div id="localPriceNote" class="hidden mt-1 text-xs font-bold text-yellow-300"></div>
+                </div>
+
+                <!-- Paiement Mobile Money via SasPay -->
+                <div class="space-y-1">
+                    <select id="reseau" name="reseau" required class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
+                        <option value="">Chargement des opérateurs…</option>
+                    </select>
+                    <div id="otpBlock" class="space-y-1 hidden">
+                        <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Code de paiement (OTP)" class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
+                        <p id="otpHelp" class="text-gray-500 text-[10px]"></p>
+                        <button type="button" id="confirmOtpBtn" class="hidden w-full bg-zinc-800 border-2 border-yellow-500 text-yellow-400 font-black py-2 rounded-xl uppercase tracking-wider text-xs hover:bg-zinc-700 transition-colors">
+                            Confirmer le code reçu par SMS
+                        </button>
+                    </div>
+                    <p class="text-gray-500 text-[10px] text-center">Mobile Money uniquement — un code sera demandé sur votre téléphone.</p>
+                </div>
+
+                <button id="submitBtn" type="submit" class="w-full bg-yellow-500 text-black text-sm font-black py-3 rounded-xl shadow-[0_6px_20px_rgba(255,215,0,0.35)] transform active:scale-95 transition-all hover:bg-yellow-400 disabled:opacity-50 uppercase tracking-wide">
+                    Payer par Mobile Money <i class="fas fa-mobile-screen-button ml-1"></i>
+                </button>
+            </form>
+        </div>
+
     </section>
 
     <!-- PROSTATE PROBLEM SECTION -->
