@@ -69,102 +69,121 @@
         .scroll-mt-20 { scroll-margin-top: 5rem; }
 
         /* ============================================================
-           PANNEAU DE COMMANDE FIXE (desktop ≥ 1280px)
-           Le formulaire reste unique dans le DOM : il est simplement
-           sorti du flux et épinglé à droite. Sur mobile/tablette, rien
-           ne change (il reste dans la section #commander).
+           FORMULAIRE COMPACT FIXÉ SOUS LA BARRE + BULLES DE PACKS
+           Le formulaire reste unique dans le DOM : il est sorti du flux
+           et affiché en petit panneau arrondi juste sous le header.
            ============================================================ */
-        @media (min-width: 1280px) {
-            body { padding-right: 440px; }
-            #commander { padding: 0 !important; }
-            #commander > .container { max-width: none !important; padding: 0 !important; }
+        #commander { padding: 0 !important; height: 0; overflow: visible; }
+        #commander > .container { max-width: none !important; margin: 0 !important; padding: 0 !important; }
 
+        #orderPanel {
+            position: fixed;
+            top: 80px;
+            left: 10px;
+            right: 10px;
+            width: auto;
+            max-height: calc(100dvh - 92px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            z-index: 45;
+            background: #09090b;
+            border: 2px solid #eab308;
+            border-radius: 24px;
+            padding: 14px;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+            scrollbar-width: thin;
+            scrollbar-color: #3f3f46 transparent;
+        }
+        #orderPanel::-webkit-scrollbar { width: 6px; }
+        #orderPanel::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 8px; }
+        #orderPanel.panel-flash { animation: panelFlash 0.6s ease; }
+        @keyframes panelFlash {
+            0%, 100% { box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65); }
+            50% { box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.55), 0 18px 50px rgba(0, 0, 0, 0.65); }
+        }
+        #quantite { appearance: textfield; -moz-appearance: textfield; }
+        #quantite::-webkit-outer-spin-button,
+        #quantite::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        @media (min-width: 1024px) {
+            body { padding-right: 380px; }
+            nav { margin-right: -380px; }
             #orderPanel {
-                position: fixed;
-                top: 0;
-                right: 0;
-                bottom: 0;
-                width: 440px;
-                height: 100vh;
-                overflow-y: auto;
-                overflow-x: hidden;
-                margin: 0 !important;
-                max-width: none !important;
-                border-radius: 0 !important;
-                border: 0 !important;
-                border-left: 1px solid #27272a !important;
-                padding: 1.25rem !important;
-                background: #09090b !important;
-                box-shadow: -24px 0 60px rgba(0, 0, 0, 0.55);
-                z-index: 45;
-                scrollbar-width: thin;
-                scrollbar-color: #3f3f46 transparent;
-                scrollbar-gutter: stable;
+                top: 84px;
+                left: auto;
+                right: 16px;
+                width: 344px;
+                max-height: calc(100dvh - 100px);
+                border-radius: 28px;
+                padding: 16px;
             }
-            #orderPanel::-webkit-scrollbar { width: 8px; }
-            #orderPanel::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 8px; }
+        }
 
-            /* On masque les éléments décoratifs trop hauts dans le panneau */
-            #orderPanel .panel-hide { display: none !important; }
-            #orderPanel h2 { font-size: 1.4rem !important; margin-bottom: 0 !important; }
-
-            /* Compactage : le panneau doit tenir sans scroll sur un écran 900px */
-            #orderPanel #orderForm > * + * { margin-top: 0.85rem !important; }
-            #orderPanel #orderForm label {
-                font-size: 0.72rem !important;
-                letter-spacing: 0.06em;
-            }
-            #orderPanel #orderForm input:not([type="hidden"]):not([type="radio"]),
-            #orderPanel #orderForm select {
-                padding: 0.65rem 0.85rem !important;
-                font-size: 0.95rem !important;
-                border-radius: 0.8rem !important;
-            }
-            #orderPanel .pack-bubble {
-                padding: 0.55rem 0.7rem !important;
-                border-radius: 1.25rem !important;
-                min-width: 0 !important;
-                flex: 1 1 0 !important;
-            }
-            #orderPanel .pack-name { font-size: 0.68rem !important; }
-            #orderPanel .pack-qty { font-size: 0.64rem !important; }
-            #orderPanel .pack-price { font-size: 0.9rem !important; }
-            #orderPanel .pack-unit { font-size: 0.6rem !important; }
-            #orderPanel .pack-badge { font-size: 0.55rem !important; padding: 0.1rem 0.4rem !important; }
-            #orderPanel #priceDisplay { padding: 0.85rem !important; }
-            #orderPanel #priceDisplay .text-lg { font-size: 0.75rem !important; }
-            #orderPanel #totalPrice { font-size: 1.8rem !important; line-height: 1.1; }
-            #orderPanel #priceDetail { font-size: 0.8rem !important; }
-            #orderPanel #localPriceNote { font-size: 0.85rem !important; }
-            #orderPanel #submitBtn {
-                padding: 0.95rem !important;
-                font-size: 1.05rem !important;
-                border-radius: 1rem !important;
-            }
-            #orderPanel #formMessage { padding: 0.7rem !important; font-size: 0.85rem !important; }
-            #orderPanel #otpHelp { font-size: 0.7rem !important; }
-
-            /* Le bouton flottant devient inutile : le formulaire est toujours visible */
-            #floatingCta { display: none !important; }
+        /* Bulles packs flottantes (Pack Promo = 2 produits, Pack Famille = 5) */
+        #bubblePromo, #bubbleFamille {
+            position: fixed;
+            z-index: 40;
+            width: 112px;
+            height: 112px;
+            border-radius: 9999px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8px;
+            background: #18181b;
+            border: 2px solid #52525b;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        #bubblePromo { bottom: 16px; left: 12px; animation: bubbleFloatA 6s ease-in-out infinite; }
+        #bubbleFamille { bottom: 148px; right: 12px; animation: bubbleFloatB 7.5s ease-in-out infinite; }
+        #bubblePromo:hover, #bubbleFamille:hover { border-color: #eab308; }
+        #bubblePromo.actif, #bubbleFamille.actif {
+            border-color: #eab308;
+            box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.3), 0 12px 35px rgba(0, 0, 0, 0.65);
+        }
+        @keyframes bubbleFloatA {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(10px, -14px) rotate(2deg); }
+            50% { transform: translate(-6px, -22px) rotate(-2deg); }
+            75% { transform: translate(-12px, -8px) rotate(1deg); }
+        }
+        @keyframes bubbleFloatB {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(-10px, -12px) rotate(-2deg); }
+            50% { transform: translate(8px, -20px) rotate(2deg); }
+            75% { transform: translate(10px, -6px) rotate(-1deg); }
+        }
+        @media (min-width: 768px) {
+            #bubblePromo, #bubbleFamille { width: 128px; height: 128px; bottom: 24px; }
+            #bubblePromo { left: 24px; }
+            #bubbleFamille { left: 176px; right: auto; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #bubblePromo, #bubbleFamille { animation: none; }
         }
     </style>
 </head>
 <body class="bg-black text-white">
 
     <script>
-        /* CTA "commander" : sur desktop le formulaire est déjà visible dans le
-           panneau fixe, on met le focus sur le premier champ ; sur mobile on
-           défile jusqu'à la section de commande. */
+        /* CTA "commander" : le formulaire compact est toujours visible sous la
+           barre du haut. On le met en évidence et on focus le champ Nom sur
+           grand écran (sans déclencher le clavier sur mobile). */
         function goToOrder() {
-            const isPanel = window.matchMedia('(min-width: 1280px)').matches;
-            const nameInput = document.querySelector('#orderForm input[name="nom"]');
-            if (isPanel && nameInput) {
-                nameInput.focus({ preventScroll: true });
-                nameInput.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                return false;
+            const panel = document.getElementById('orderPanel');
+            if (panel) {
+                panel.classList.remove('panel-flash');
+                void panel.offsetWidth;
+                panel.classList.add('panel-flash');
             }
-            const target = document.getElementById('commander');
-            if (target) target.scrollIntoView({ behavior: 'smooth' });
+            const nameInput = document.querySelector('#orderForm input[name="nom"]');
+            if (nameInput && window.matchMedia('(min-width: 768px)').matches) {
+                nameInput.focus({ preventScroll: true });
+            }
             return false;
         }
     </script>
@@ -319,7 +338,7 @@
                 </div>
             </div>
             <div class="mt-12">
-                <a href="#" onclick="document.getElementById('commander').scrollIntoView({behavior:'smooth'}); return false;" class="inline-block bg-yellow-500 text-black text-2xl px-12 py-5 rounded-full font-bold hover:scale-110 transition-all">
+                <a href="#" onclick="return goToOrder();" class="inline-block bg-yellow-500 text-black text-2xl px-12 py-5 rounded-full font-bold hover:scale-110 transition-all">
                     JE VEUX MA VIGUEUR <i class="fas fa-bolt ml-2"></i>
                 </a>
             </div>
@@ -363,7 +382,7 @@
                     </div>
                     <h2 class="text-6xl md:text-8xl font-black mb-6 italic leading-none">ACHETEZ 2 <br> RECEVEZ 1 <br> <span class="text-white">GRATUIT !</span></h2>
                     <p class="text-2xl font-bold mb-10 text-zinc-900">Le traitement complet de 3 mois pour une transformation radicale de votre santé masculine.</p>
-                    <a href="#" onclick="document.getElementById('commander').scrollIntoView({behavior:'smooth'}); return false;" class="inline-block bg-black text-white text-3xl px-16 py-8 rounded-xl font-black hover:bg-zinc-800 transition-all shadow-2xl animate-pulse">
+                    <a href="#" onclick="return goToOrder();" class="inline-block bg-black text-white text-3xl px-16 py-8 rounded-xl font-black hover:bg-zinc-800 transition-all shadow-2xl animate-pulse">
                         JE PROFITE DE LA PROMO !
                     </a>
                 </div>
@@ -394,7 +413,7 @@
                         <div class="text-3xl font-black text-green-400 mt-4">15 000 FCFA</div>
                         <div class="text-xl text-gray-300">/unité pour le Pack Famille 5 produits (au lieu de 20 000)</div>
                     </div>
-                    <a href="#" onclick="document.getElementById('commander').scrollIntoView({behavior:'smooth'}); return false;" class="inline-block bg-yellow-500 text-black text-3xl px-16 py-8 rounded-xl font-black hover:bg-yellow-400 transition-all shadow-2xl animate-pulse">
+                    <a href="#" onclick="return goToOrder();" class="inline-block bg-yellow-500 text-black text-3xl px-16 py-8 rounded-xl font-black hover:bg-yellow-400 transition-all shadow-2xl animate-pulse">
                         JE PROFITE DE L'OFFRE !
                     </a>
                 </div>
@@ -425,7 +444,7 @@
                         <div class="text-3xl font-black text-green-400 mt-4">15 000 FCFA</div>
                         <div class="text-xl text-gray-300">/unité pour le Pack Famille 5 produits (au lieu de 20 000)</div>
                     </div>
-                    <a href="#" onclick="document.getElementById('commander').scrollIntoView({behavior:'smooth'}); return false;" class="inline-block bg-pink-500 text-white text-3xl px-16 py-8 rounded-xl font-black hover:bg-pink-400 transition-all shadow-2xl animate-pulse">
+                    <a href="#" onclick="return goToOrder();" class="inline-block bg-pink-500 text-white text-3xl px-16 py-8 rounded-xl font-black hover:bg-pink-400 transition-all shadow-2xl animate-pulse">
                         JE PROFITE DE L'OFFRE !
                     </a>
                 </div>
@@ -433,105 +452,78 @@
         </div>
     </section>
 
-    <!-- ORDER FORM SECTION -->
-    <section id="commander" class="py-24 bg-black scroll-mt-20">
-        <div class="container mx-auto px-4">
-            <div id="orderPanel" class="max-w-5xl mx-auto bg-zinc-900 p-6 md:p-10 rounded-[3rem] border-4 border-yellow-500 relative shadow-[0_0_100px_rgba(255,215,0,0.1)]">
-                <div class="panel-hide absolute -top-10 left-1/2 -translate-x-1/2 bg-yellow-500 text-black px-12 py-4 rounded-full font-black text-2xl shadow-xl">
-                    COMMANDEZ ICI
-                </div>
-                
-                <div class="text-center mb-6">
-                    <h2 class="text-4xl font-bold text-yellow-500">LIVRAISON EN 24H/48H</h2>
+    <!-- ORDER FORM SECTION : le formulaire compact est fixé sous la barre du haut (CSS #orderPanel) -->
+    <section id="commander" class="bg-black" aria-label="Commande">
+        <div class="container mx-auto">
+            <div id="orderPanel">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-lg font-bold text-yellow-500 leading-none">MA COMMANDE</h2>
+                    <span class="text-[10px] text-green-400 font-bold uppercase flex items-center gap-1"><i class="fas fa-truck"></i> Livraison gratuite</span>
                 </div>
 
                 <!-- Messages de confirmation / erreur -->
-                <div id="formMessage" class="hidden mb-6 p-4 rounded-2xl text-center text-base font-bold"></div>
+                <div id="formMessage" class="hidden mb-2 p-2 rounded-xl text-center text-xs font-bold"></div>
 
                 <!-- FORMULAIRE COMMANDE + PAIEMENT MOBILE MONEY (SASPAY VIA LE BACKEND) -->
                 <!-- Pas d'action : la commande passe OBLIGATOIREMENT par le backend (paiement vérifié). -->
-                <form id="orderForm" method="POST" class="space-y-6">
+                <form id="orderForm" method="POST" class="space-y-2.5">
                     <!-- Champs essentiels : Nom, Numéro, Ville, Email -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="space-y-1.5">
-                            <label class="text-yellow-500 font-black text-base uppercase tracking-wider">Nom</label>
-                            <input type="text" name="nom" required placeholder="Ex: Jean Koffi" class="w-full bg-black border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-lg">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label for="nom" class="block text-yellow-500 font-black text-[11px] uppercase tracking-wider mb-0.5">Nom</label>
+                            <input id="nom" type="text" name="nom" required placeholder="Jean Koffi" class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
                         </div>
-                        <div class="space-y-1.5">
-                            <label class="text-yellow-500 font-black text-base uppercase tracking-wider">Numéro</label>
-                            <input type="tel" name="telephone" required placeholder="Ex: +228 98 72 27 06" class="w-full bg-black border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-lg">
+                        <div>
+                            <label for="telephone" class="block text-yellow-500 font-black text-[11px] uppercase tracking-wider mb-0.5">Numéro</label>
+                            <input id="telephone" type="tel" name="telephone" required placeholder="+228 98 72 27 06" class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
                         </div>
-                        <div class="space-y-1.5">
-                            <label class="text-yellow-500 font-black text-base uppercase tracking-wider">Ville</label>
-                            <input type="text" name="adresse" required placeholder="Ex: Lomé" class="w-full bg-black border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-lg">
+                        <div>
+                            <label for="adresse" class="block text-yellow-500 font-black text-[11px] uppercase tracking-wider mb-0.5">Ville</label>
+                            <input id="adresse" type="text" name="adresse" required placeholder="Lomé" class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
                         </div>
-                        <div class="space-y-1.5">
-                            <label class="text-yellow-500 font-black text-base uppercase tracking-wider">Email</label>
-                            <input type="email" name="email" placeholder="Ex: jean@email.com" class="w-full bg-black border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-lg">
+                        <div>
+                            <label for="email" class="block text-yellow-500 font-black text-[11px] uppercase tracking-wider mb-0.5">Email</label>
+                            <input id="email" type="email" name="email" placeholder="jean@email.com" class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
                         </div>
                     </div>
-                    
-                    <!-- Choix du pack (bulles) : PACK PROMO et PACK FAMILLE -->
-                    <div class="space-y-2">
-                        <label class="text-yellow-500 font-black text-base uppercase tracking-wider block">Votre pack</label>
-                        <div class="flex flex-wrap gap-3" id="packSelection">
-                            <div class="pack-option relative cursor-pointer flex-1 min-w-[140px]" data-pack="promo" data-qty="2" data-price="25000" data-price-multi="23000">
-                                <input type="radio" name="pack" value="promo" id="pack_promo" class="hidden" checked>
-                                <div class="pack-bubble bg-zinc-800 border-2 border-zinc-700 rounded-full px-4 py-3 text-center transition-all hover:border-yellow-500">
-                                    <div class="pack-name text-yellow-500 font-black text-base uppercase tracking-wide">Pack Promo</div>
-                                    <div class="pack-qty text-gray-400 font-bold text-sm">2 produits</div>
-                                    <div class="pack-price text-white font-black text-xl mt-0.5">46 000 FCFA</div>
-                                    <div class="pack-unit text-green-500 font-bold text-sm">Soit 23 000 FCFA/unité</div>
-                                </div>
-                                <span class="pack-badge absolute -top-2 right-2 bg-green-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase">Économie</span>
-                            </div>
-                            <div class="pack-option relative cursor-pointer flex-1 min-w-[140px]" data-pack="famille" data-qty="5" data-price="25000" data-price-multi="23000">
-                                <input type="radio" name="pack" value="famille" id="pack_famille" class="hidden">
-                                <div class="pack-bubble bg-zinc-800 border-2 border-zinc-700 rounded-full px-4 py-3 text-center transition-all hover:border-yellow-500">
-                                    <div class="pack-name text-yellow-500 font-black text-base uppercase tracking-wide">Pack Famille</div>
-                                    <div class="pack-qty text-gray-400 font-bold text-sm">5 produits</div>
-                                    <div class="pack-price text-white font-black text-xl mt-0.5">100 000 FCFA</div>
-                                    <div class="pack-unit text-green-500 font-bold text-sm">Soit 20 000 FCFA/unité</div>
-                                </div>
-                                <span class="pack-badge absolute -top-2 right-2 bg-blue-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase">Meilleur</span>
-                            </div>
+
+                    <!-- Quantité libre : 1 par défaut (les bulles flottantes règlent 2 ou 5) -->
+                    <div class="flex items-center justify-between gap-2 bg-black/40 border border-zinc-800 rounded-xl px-2.5 py-1.5">
+                        <label for="quantite" class="text-yellow-500 font-black text-[11px] uppercase tracking-wider">Quantité</label>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="qtyMinus" aria-label="Diminuer la quantité" class="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-600 text-yellow-500 font-black text-base leading-none flex items-center justify-center hover:bg-zinc-700">−</button>
+                            <input id="quantite" name="quantite" type="number" min="1" max="50" step="1" value="1" inputmode="numeric" aria-label="Nombre de produits" class="w-12 text-center bg-black border-2 border-zinc-700 text-white rounded-lg py-1 font-black text-base focus:border-yellow-500 outline-none">
+                            <button type="button" id="qtyPlus" aria-label="Augmenter la quantité" class="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-600 text-yellow-500 font-black text-base leading-none flex items-center justify-center hover:bg-zinc-700">+</button>
                         </div>
-                        <input type="hidden" name="offre" id="offre_hidden" value="promo">
-                        <input type="hidden" name="quantite" id="quantite_hidden" value="2">
                     </div>
 
                     <!-- Affichage du prix dynamique -->
-                    <div id="priceDisplay" class="bg-black/50 border-2 border-yellow-500 rounded-2xl p-5 text-center">
-                        <div class="text-yellow-500 font-black text-base uppercase tracking-wider">Total à payer</div>
-                        <div id="totalPrice" class="text-4xl md:text-5xl font-black text-yellow-500">46 000 FCFA</div>
-                        <div id="priceDetail" class="text-gray-400 text-sm mt-1">2 produits × 23 000 FCFA</div>
-                        <div id="localPriceNote" class="hidden mt-2 text-base font-bold text-yellow-300"></div>
-                        <div class="mt-2 text-green-400 font-bold text-sm flex items-center justify-center gap-2">
-                            <i class="fas fa-truck"></i> Livraison gratuite incluse
+                    <div id="priceDisplay" class="bg-black/50 border-2 border-yellow-500 rounded-xl px-3 py-2 text-center">
+                        <div class="flex items-center justify-center gap-2">
+                            <span class="text-yellow-500 font-black text-[10px] uppercase tracking-wider">Total</span>
+                            <span id="totalPrice" class="text-2xl font-black text-yellow-500 leading-none">20 000 FCFA</span>
                         </div>
+                        <div id="priceDetail" class="text-gray-400 text-[11px] mt-0.5">1 produit × 20 000 FCFA</div>
+                        <div id="localPriceNote" class="hidden mt-1 text-xs font-bold text-yellow-300"></div>
                     </div>
 
                     <!-- Paiement Mobile Money via SasPay -->
-                    <div class="space-y-2">
-                        <label class="text-yellow-500 font-black text-base uppercase tracking-wider block">Paiement Mobile Money</label>
-                        <div class="bg-black border-2 border-zinc-700 rounded-2xl p-4 space-y-3">
-                            <select id="reseau" name="reseau" required class="w-full bg-zinc-900 border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-base">
-                                <option value="">Chargement des opérateurs…</option>
-                            </select>
-                            <div id="otpBlock" class="space-y-2 hidden">
-                                <label for="otp" class="text-gray-300 font-bold text-sm">Code de paiement (OTP)</label>
-                                <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Ex: 123456" class="w-full bg-zinc-900 border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-base">
-                                <p id="otpHelp" class="text-gray-500 text-xs"></p>
-                                <button type="button" id="confirmOtpBtn" class="hidden w-full bg-zinc-800 border-2 border-yellow-500 text-yellow-400 font-black py-3 rounded-xl uppercase tracking-wider hover:bg-zinc-700 transition-colors">
-                                    Confirmer le code reçu par SMS
-                                </button>
-                            </div>
-                            <p class="text-gray-500 text-xs">Mobile Money uniquement — un code de confirmation vous sera demandé sur votre téléphone.</p>
+                    <div class="space-y-1">
+                        <select id="reseau" name="reseau" required class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
+                            <option value="">Chargement des opérateurs…</option>
+                        </select>
+                        <div id="otpBlock" class="space-y-1 hidden">
+                            <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Code de paiement (OTP)" class="w-full bg-black border-2 border-zinc-700 text-white px-2.5 py-2 rounded-xl focus:border-yellow-500 outline-none text-base">
+                            <p id="otpHelp" class="text-gray-500 text-[10px]"></p>
+                            <button type="button" id="confirmOtpBtn" class="hidden w-full bg-zinc-800 border-2 border-yellow-500 text-yellow-400 font-black py-2 rounded-xl uppercase tracking-wider text-xs hover:bg-zinc-700 transition-colors">
+                                Confirmer le code reçu par SMS
+                            </button>
                         </div>
+                        <p class="text-gray-500 text-[10px] text-center">Mobile Money uniquement — un code sera demandé sur votre téléphone.</p>
                     </div>
 
-                    <button id="submitBtn" type="submit" class="w-full bg-yellow-500 text-black text-2xl md:text-3xl font-black py-5 md:py-6 rounded-2xl shadow-[0_10px_40px_rgba(255,215,0,0.4)] transform active:scale-95 transition-all hover:bg-yellow-400 disabled:opacity-50">
-                        PAYER PAR MOBILE MONEY <i class="fas fa-mobile-screen-button ml-2"></i>
+                    <button id="submitBtn" type="submit" class="w-full bg-yellow-500 text-black text-sm font-black py-3 rounded-xl shadow-[0_6px_20px_rgba(255,215,0,0.35)] transform active:scale-95 transition-all hover:bg-yellow-400 disabled:opacity-50 uppercase tracking-wide">
+                        Payer par Mobile Money <i class="fas fa-mobile-screen-button ml-1"></i>
                     </button>
                 </form>
             </div>
@@ -542,6 +534,20 @@
     <button id="floatingCta" onclick="goToOrder();" class="fixed bottom-6 right-6 z-50 bg-yellow-500 text-black px-8 py-4 rounded-full font-black text-xl shadow-[0_10px_40px_rgba(255,215,0,0.5)] hover:scale-110 transition-all animate-bounce flex items-center gap-3">
         <i class="fas fa-bolt text-2xl"></i>
         <span class="hidden sm:inline">JE VEUX MA VIGUEUR</span>
+    </button>
+
+    <!-- BULLES PACKS FLOTTANTES : un clic règle directement la quantité (2 ou 5) -->
+    <button type="button" id="bubblePromo" class="pack-bubble" data-pack="promo" data-qty="2" aria-label="Pack Promo : 2 produits">
+        <span class="pack-name text-yellow-500 font-black text-[11px] uppercase leading-tight">Pack Promo</span>
+        <span class="pack-qty text-gray-300 font-bold text-[10px] leading-tight">2 produits</span>
+        <span class="pack-price text-white font-black text-sm leading-tight mt-0.5">36 000 FCFA</span>
+        <span class="pack-unit text-green-400 font-bold text-[9px] leading-tight">18 000 / unité</span>
+    </button>
+    <button type="button" id="bubbleFamille" class="pack-bubble" data-pack="famille" data-qty="5" aria-label="Pack Famille : 5 produits">
+        <span class="pack-name text-yellow-500 font-black text-[11px] uppercase leading-tight">Pack Famille</span>
+        <span class="pack-qty text-gray-300 font-bold text-[10px] leading-tight">5 produits</span>
+        <span class="pack-price text-white font-black text-sm leading-tight mt-0.5">75 000 FCFA</span>
+        <span class="pack-unit text-green-400 font-bold text-[9px] leading-tight">15 000 / unité</span>
     </button>
 
     <!-- FOOTER -->
@@ -714,10 +720,11 @@
         const formMessage = document.getElementById('formMessage');
         const originalBtnHTML = submitBtn.innerHTML;
 
-        // Gestion de la sélection des packs (drapeau déclaré AVANT le premier appel)
-        let packListenersBound = false;
-        // Évite d'envoyer AddToCart sur la sélection automatique (chargement / reset)
-        let suppressPackPixel = true;
+        // Quantité libre : 1 par défaut, de 1 à 50 produits.
+        const DEFAULT_QUANTITY = 1;
+        const MIN_QUANTITY = 1;
+        const MAX_QUANTITY = 50;
+        let quantityListenersBound = false;
 
         // État du paiement (déclaré AVANT le premier rendu des prix : updatePriceDisplay
         // appelle updateLocalAmount → selectedNetwork).
@@ -725,111 +732,126 @@
         let pollTimer = null;
         let currentOrderId = null;
 
-        // Initialisation de l'affichage des prix et des packs
-        initPackSelection();
-        updatePromoSections();
-        updatePriceDisplay();
-
-        function initPackSelection() {
-            // D'abord, mettre à jour les prix affichés dans les options
-            updatePackOptionPrices();
-            
-            const packOptions = document.querySelectorAll('.pack-option');
-            if (!packListenersBound) {
-                packListenersBound = true;
-                packOptions.forEach(option => {
-                    option.addEventListener('click', function() {
-                        // Désélectionner tous
-                        packOptions.forEach(opt => {
-                            opt.querySelector('input[type="radio"]').checked = false;
-                            opt.querySelector('.pack-bubble').classList.remove('border-yellow-500');
-                            opt.querySelector('.pack-bubble').classList.add('border-zinc-700');
-                        });
-                        // Sélectionner celui-ci
-                        this.querySelector('input[type="radio"]').checked = true;
-                        this.querySelector('.pack-bubble').classList.remove('border-zinc-700');
-                        this.querySelector('.pack-bubble').classList.add('border-yellow-500');
-
-                        // Mettre à jour les champs cachés
-                        const pack = this.dataset.pack;
-                        const qty = parseInt(this.dataset.qty);
-                        document.getElementById('offre_hidden').value = pack;
-                        document.getElementById('quantite_hidden').value = qty;
-
-                        updatePriceDisplay();
-
-                        // Meta : AddToCart (uniquement sur un vrai clic, pas sur la sélection auto)
-                        if (!suppressPackPixel && typeof fbq !== 'undefined') {
-                            fbq('track', 'AddToCart', {
-                                content_name: 'Bee Venom - ' + pack,
-                                content_ids: ['beevenom'],
-                                content_type: 'product',
-                                num_items: qty,
-                                value: calculatePrice(qty),
-                                currency: 'XOF'
-                            });
-                        }
-                    });
-                });
-            }
-            
-            // Par défaut, sélectionner "Promo" (2 produits)
-            const promoOption = document.querySelector('[data-pack="promo"]');
-            if (promoOption) {
-                suppressPackPixel = true;
-                promoOption.click();
-                suppressPackPixel = false;
-            }
+        function getQuantityInput() {
+            return document.getElementById('quantite');
         }
-        
-        // Met à jour les prix affichés dans les bulles de pack selon la promo actuelle
-        function updatePackOptionPrices() {
-            const packOptions = document.querySelectorAll('.pack-option');
-            
-            packOptions.forEach(option => {
-                const qty = parseInt(option.dataset.qty, 10);
+
+        function clampQuantity(value) {
+            const parsed = parseInt(value, 10);
+            if (!Number.isFinite(parsed)) return DEFAULT_QUANTITY;
+            return Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, parsed));
+        }
+
+        function getSelectedQuantity() {
+            const input = getQuantityInput();
+            return clampQuantity(input ? input.value : DEFAULT_QUANTITY);
+        }
+
+        function packForQuantity(quantity) {
+            if (quantity === 1) return 'simple';
+            if (quantity >= 5) return 'famille';
+            return 'promo';
+        }
+
+        // Met à jour les prix affichés dans les bulles flottantes (2 et 5 produits)
+        function updatePackBubblePrices() {
+            document.querySelectorAll('.pack-bubble[data-pack]').forEach(bubble => {
+                const qty = parseInt(bubble.dataset.qty, 10);
                 const unitPrice = getUnitPrice(qty);
                 const totalPrice = calculatePrice(qty);
-                
-                // Mettre à jour les data attributes
-                option.dataset.price = unitPrice;
-                option.dataset.priceMulti = unitPrice;
-                
-                const priceEl = option.querySelector('.pack-price');
-                if (priceEl) {
-                    priceEl.textContent = totalPrice.toLocaleString('fr-FR') + ' FCFA';
-                }
-                
-                const unitEl = option.querySelector('.pack-unit');
-                if (unitEl && qty > 1) {
-                    unitEl.textContent = 'Soit ' + unitPrice.toLocaleString('fr-FR') + ' FCFA/unité';
-                }
+                bubble.dataset.price = unitPrice;
+
+                const priceEl = bubble.querySelector('.pack-price');
+                if (priceEl) priceEl.textContent = totalPrice.toLocaleString('fr-FR') + ' FCFA';
+
+                const unitEl = bubble.querySelector('.pack-unit');
+                if (unitEl) unitEl.textContent = unitPrice.toLocaleString('fr-FR') + ' / unité';
+            });
+        }
+
+        function updatePackBubbleState() {
+            const qty = getSelectedQuantity();
+            document.querySelectorAll('.pack-bubble[data-pack]').forEach(bubble => {
+                const bubbleQty = parseInt(bubble.dataset.qty, 10);
+                bubble.classList.toggle('actif', bubbleQty === qty);
             });
         }
 
         // Met à jour l'affichage du prix
         function updatePriceDisplay() {
-            const pack = document.getElementById('offre_hidden').value;
-            const qty = parseInt(document.getElementById('quantite_hidden').value);
+            const qty = getSelectedQuantity();
             const total = calculatePrice(qty);
             const unitPrice = getUnitPrice(qty);
-            const promo = getCurrentPromo();
-            
+
             document.getElementById('totalPrice').textContent = total.toLocaleString('fr-FR') + ' FCFA';
             document.getElementById('priceDetail').textContent = qty + ' produit' + (qty > 1 ? 's' : '') + ' × ' + unitPrice.toLocaleString('fr-FR') + ' FCFA';
-            
-            const promoMsg = document.getElementById('promoMessage');
-            if (promoMsg) {
-                if (promo) {
-                    promoMsg.classList.remove('hidden');
-                    promoMsg.innerHTML = '🎉 ' + promo.message;
-                } else {
-                    promoMsg.classList.add('hidden');
-                }
-            }
 
+            updatePackBubbleState();
             updateLocalAmount();
         }
+
+        /**
+         * Définit la quantité (stepper, saisie libre ou clic sur une bulle pack).
+         * @param {number} value
+         * @param {{addToCart?: boolean}} options
+         */
+        function setQuantity(value, options = {}) {
+            const qty = clampQuantity(value);
+            const input = getQuantityInput();
+            if (input) input.value = qty;
+            updatePriceDisplay();
+
+            if (options.addToCart && typeof fbq !== 'undefined') {
+                fbq('track', 'AddToCart', {
+                    content_name: 'Bee Venom - ' + packForQuantity(qty),
+                    content_ids: ['beevenom'],
+                    content_type: 'product',
+                    num_items: qty,
+                    value: calculatePrice(qty),
+                    currency: 'XOF'
+                });
+            }
+        }
+
+        // Réinitialise quantité + prix (chargement, après paiement)
+        function initQuantityControls() {
+            setQuantity(DEFAULT_QUANTITY);
+            updatePackBubblePrices();
+            updatePriceDisplay();
+        }
+
+        function bindQuantityControls() {
+            if (quantityListenersBound) return;
+            quantityListenersBound = true;
+
+            const input = getQuantityInput();
+            const minus = document.getElementById('qtyMinus');
+            const plus = document.getElementById('qtyPlus');
+
+            if (minus) minus.addEventListener('click', () => setQuantity(getSelectedQuantity() - 1));
+            if (plus) plus.addEventListener('click', () => setQuantity(getSelectedQuantity() + 1));
+            if (input) {
+                input.addEventListener('input', () => {
+                    if (input.value === '') return;
+                    updatePriceDisplay();
+                });
+                input.addEventListener('change', () => setQuantity(input.value));
+                input.addEventListener('blur', () => setQuantity(input.value));
+            }
+
+            // Bulles flottantes : un clic règle directement la quantité (2 ou 5)
+            document.querySelectorAll('.pack-bubble[data-pack]').forEach(bubble => {
+                bubble.addEventListener('click', () => {
+                    const qty = parseInt(bubble.dataset.qty, 10);
+                    setQuantity(qty, { addToCart: true });
+                });
+            });
+        }
+
+        // Initialisation de l'affichage des prix, de la quantité et des bulles
+        bindQuantityControls();
+        initQuantityControls();
+        updatePromoSections();
 
         // Affiche/masque les sections promo selon la date
         function updatePromoSections() {
@@ -884,7 +906,7 @@
                 note.textContent = '';
                 return;
             }
-            const totalXof = calculatePrice(parseInt(document.getElementById('quantite_hidden').value, 10));
+            const totalXof = calculatePrice(getSelectedQuantity());
             const local = convertedAmount(totalXof, network);
             note.classList.remove('hidden');
             if (local == null) {
@@ -937,7 +959,7 @@
 
             const placeholder = document.createElement('option');
             placeholder.value = '';
-            placeholder.textContent = 'Sélectionnez votre pays et votre opérateur';
+            placeholder.textContent = 'Pays et opérateur Mobile Money';
             select.appendChild(placeholder);
 
             // Regroupement par pays : un client en Côte d'Ivoire, au Ghana ou au
@@ -1111,7 +1133,7 @@
                 'success'
             );
             orderForm.reset();
-            if (typeof initPackSelection === 'function') initPackSelection();
+            initQuantityControls();
             const url = new URL(window.location.href);
             url.searchParams.delete('order');
             window.history.replaceState({}, document.title, url.pathname + (url.search ? url.search : ''));
@@ -1124,8 +1146,8 @@
 
             const data = Object.fromEntries(new FormData(orderForm).entries());
 
-            // On n'envoie QUE l'offre : le montant est recalculé côté serveur.
-            const pack = data.offre;
+            // On n'envoie QUE la quantité : le montant est recalculé côté serveur.
+            const quantity = getSelectedQuantity();
             const network = selectedNetwork();
             const otpInput = document.getElementById('otp');
             const otp = otpInput ? otpInput.value.trim() : '';
@@ -1151,7 +1173,7 @@
                             adresse: data.adresse,
                             email: data.email || '',
                         },
-                        pack: pack,
+                        quantity: quantity,
                         // Signaux Meta (facultatifs) : cookies du Pixel.
                         fbp: getCookie('_fbp'),
                         fbc: getCookie('_fbc'),
@@ -1226,8 +1248,7 @@
         const returnedOrderId = urlParams.get('order');
         if (returnedOrderId) {
             showFormMessage('⏳ Vérification de votre paiement en cours…', 'info');
-            const commanderSection = document.getElementById('commander');
-            if (commanderSection) commanderSection.scrollIntoView({ behavior: 'smooth' });
+            goToOrder();
             startPolling(returnedOrderId);
         }
 

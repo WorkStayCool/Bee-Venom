@@ -5,7 +5,12 @@ import path from 'node:path';
 import { config, validateConfig } from './config.js';
 import { SasPayError, createSasPayClient, unwrap } from './saspay.js';
 import { OrderStore } from './orders.js';
-import { PACK_QUANTITY, computeOrderPrice, toDecimalString } from './money.js';
+import {
+  MAX_ORDER_QUANTITY,
+  PACK_QUANTITY,
+  computeOrderPriceForQuantity,
+  toDecimalString,
+} from './money.js';
 import { buildNetworkCatalog, staticCatalog } from './networks.js';
 import { getRateGraph, quoteFromXof, ratesForCurrencies } from './currency.js';
 import { createNotifier } from './notify.js';
@@ -333,12 +338,33 @@ app.post(
     const body = req.body || {};
     const customer = body.customer || {};
     const pack = String(body.pack || '').toLowerCase();
+    const rawQuantity = body.quantity;
+    const hasQuantity = rawQuantity !== undefined && rawQuantity !== null && rawQuantity !== '';
     const nom = String(customer.nom || '').trim();
     const telephone = String(customer.telephone || '').trim();
     const adresse = String(customer.adresse || '').trim();
     const email = String(customer.email || '').trim();
 
-    if (!PACK_QUANTITY[pack]) throw new HttpError(422, 'Offre invalide.', 'invalid_pack');
+    // Quantité libre (1 à 50), ou ancien format par nom de pack.
+    let quantity;
+    if (hasQuantity) {
+      if (typeof rawQuantity !== 'number' && !/^\d+$/.test(String(rawQuantity).trim())) {
+        throw new HttpError(422, 'Quantité invalide.', 'invalid_quantity');
+      }
+      quantity = Number(rawQuantity);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ORDER_QUANTITY) {
+        throw new HttpError(
+          422,
+          `Quantité invalide (1 à ${MAX_ORDER_QUANTITY} produits).`,
+          'invalid_quantity',
+        );
+      }
+    } else if (PACK_QUANTITY[pack]) {
+      quantity = PACK_QUANTITY[pack];
+    } else {
+      throw new HttpError(422, 'Offre invalide.', 'invalid_pack');
+    }
+
     if (nom.length < 2) throw new HttpError(422, 'Nom complet requis.', 'invalid_name');
     if (telephone.replace(/\D/g, '').length < 8) {
       throw new HttpError(422, 'Numéro de téléphone invalide.', 'invalid_phone');
@@ -348,14 +374,14 @@ app.post(
       throw new HttpError(422, 'Adresse email invalide.', 'invalid_email');
     }
 
-    const price = computeOrderPrice(pack);
+    const price = computeOrderPriceForQuantity(quantity);
     const order = {
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       status: 'PENDING',
       delivered: false,
       customer: { nom, telephone, adresse, email },
-      pack,
+      pack: price.pack,
       quantity: price.quantity,
       unitPrice: price.unit,
       totalAmount: toDecimalString(price.total),

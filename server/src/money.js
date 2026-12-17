@@ -17,12 +17,22 @@ export const PRICING = {
   promoFamily: 15000,
 };
 
-/** Quantité associée à chaque offre (le client ne choisit que l'offre). */
+/** Quantité associée à chaque offre (compatibilité avec l'ancien format "pack"). */
 export const PACK_QUANTITY = {
   simple: 1,
   promo: 2,
   famille: 5,
 };
+
+/** Quantité maximale commandable en une seule commande. */
+export const MAX_ORDER_QUANTITY = 50;
+
+/** Palier tarifaire associé à une quantité (simple | promo | famille). */
+export function packForQuantity(quantity) {
+  if (quantity === 1) return 'simple';
+  if (quantity >= 5) return 'famille';
+  return 'promo';
+}
 
 /**
  * Promo active selon la date :
@@ -65,7 +75,34 @@ export function unitPriceFor(quantity, now = new Date()) {
 }
 
 /**
- * Calcule le prix d'une offre.
+ * Calcule le prix pour une quantité donnée (1 à MAX_ORDER_QUANTITY).
+ * @param {number} quantity
+ * @returns {{pack:string, quantity:number, unit:number, total:number, currency:string, promo:object|null}}
+ */
+export function computeOrderPriceForQuantity(quantity, now = new Date()) {
+  const qty = Number(quantity);
+  if (!Number.isInteger(qty) || qty < 1 || qty > MAX_ORDER_QUANTITY) {
+    const error = new Error(`Quantité invalide (1 à ${MAX_ORDER_QUANTITY} produits).`);
+    error.status = 422;
+    error.code = 'invalid_quantity';
+    throw error;
+  }
+
+  const promo = getCurrentPromo(now);
+  const unit = unitPriceFor(qty, now);
+
+  return {
+    pack: packForQuantity(qty),
+    quantity: qty,
+    unit,
+    total: unit * qty,
+    currency: 'XOF',
+    promo: promo ? { type: promo.type, name: promo.name } : null,
+  };
+}
+
+/**
+ * Calcule le prix d'une offre (ancien format par nom de pack).
  * @param {string} pack  simple | promo | famille
  * @returns {{pack:string, quantity:number, unit:number, total:number, currency:string, promo:object|null}}
  */
@@ -79,17 +116,7 @@ export function computeOrderPrice(pack, now = new Date()) {
     throw error;
   }
 
-  const promo = getCurrentPromo(now);
-  const unit = unitPriceFor(quantity, now);
-
-  return {
-    pack: key,
-    quantity,
-    unit,
-    total: unit * quantity,
-    currency: 'XOF',
-    promo: promo ? { type: promo.type, name: promo.name } : null,
-  };
+  return computeOrderPriceForQuantity(quantity, now);
 }
 
 /**
