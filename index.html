@@ -106,11 +106,10 @@
 
             /* On masque les éléments décoratifs trop hauts dans le panneau */
             #orderPanel .panel-hide { display: none !important; }
-            #orderPanel h2 { font-size: 1.4rem !important; margin-bottom: 0.35rem !important; }
-            #orderPanel .text-center.mb-12 { margin-bottom: 0.9rem !important; }
+            #orderPanel h2 { font-size: 1.4rem !important; margin-bottom: 0 !important; }
 
             /* Compactage : le panneau doit tenir sans scroll sur un écran 900px */
-            #orderPanel #orderForm > * + * { margin-top: 0.9rem !important; }
+            #orderPanel #orderForm > * + * { margin-top: 0.85rem !important; }
             #orderPanel #orderForm label {
                 font-size: 0.72rem !important;
                 letter-spacing: 0.06em;
@@ -121,18 +120,20 @@
                 font-size: 0.95rem !important;
                 border-radius: 0.8rem !important;
             }
-            #orderPanel #packSelection {
-                grid-template-columns: 1fr !important;
-                gap: 0.45rem !important;
+            #orderPanel .pack-bubble {
+                padding: 0.55rem 0.7rem !important;
+                border-radius: 1.25rem !important;
+                min-width: 0 !important;
+                flex: 1 1 0 !important;
             }
-            #orderPanel .pack-option > div { padding: 0.6rem 0.85rem !important; }
-            #orderPanel .pack-option .text-lg { font-size: 0.72rem !important; margin-bottom: 0.1rem !important; }
-            #orderPanel .pack-option .text-4xl { font-size: 1rem !important; }
-            #orderPanel .pack-option .text-xl { font-size: 0.9rem !important; }
-            #orderPanel .pack-option .text-sm { font-size: 0.7rem !important; }
+            #orderPanel .pack-name { font-size: 0.68rem !important; }
+            #orderPanel .pack-qty { font-size: 0.64rem !important; }
+            #orderPanel .pack-price { font-size: 0.9rem !important; }
+            #orderPanel .pack-unit { font-size: 0.6rem !important; }
+            #orderPanel .pack-badge { font-size: 0.55rem !important; padding: 0.1rem 0.4rem !important; }
             #orderPanel #priceDisplay { padding: 0.85rem !important; }
             #orderPanel #priceDisplay .text-lg { font-size: 0.75rem !important; }
-            #orderPanel #totalPrice { font-size: 1.9rem !important; line-height: 1.1; }
+            #orderPanel #totalPrice { font-size: 1.8rem !important; line-height: 1.1; }
             #orderPanel #priceDetail { font-size: 0.8rem !important; }
             #orderPanel #localPriceNote { font-size: 0.85rem !important; }
             #orderPanel #submitBtn {
@@ -141,7 +142,7 @@
                 border-radius: 1rem !important;
             }
             #orderPanel #formMessage { padding: 0.7rem !important; font-size: 0.85rem !important; }
-            #orderPanel #reseauHelp, #orderPanel #otpHelp { font-size: 0.7rem !important; }
+            #orderPanel #otpHelp { font-size: 0.7rem !important; }
 
             /* Le bouton flottant devient inutile : le formulaire est toujours visible */
             #floatingCta { display: none !important; }
@@ -435,76 +436,64 @@
     <!-- ORDER FORM SECTION -->
     <section id="commander" class="py-24 bg-black scroll-mt-20">
         <div class="container mx-auto px-4">
-            <div id="orderPanel" class="max-w-5xl mx-auto bg-zinc-900 p-8 md:p-16 rounded-[3rem] border-4 border-yellow-500 relative shadow-[0_0_100px_rgba(255,215,0,0.1)]">
+            <div id="orderPanel" class="max-w-5xl mx-auto bg-zinc-900 p-6 md:p-10 rounded-[3rem] border-4 border-yellow-500 relative shadow-[0_0_100px_rgba(255,215,0,0.1)]">
                 <div class="panel-hide absolute -top-10 left-1/2 -translate-x-1/2 bg-yellow-500 text-black px-12 py-4 rounded-full font-black text-2xl shadow-xl">
                     COMMANDEZ ICI
                 </div>
                 
-                <div class="text-center mb-12">
-                    <h2 class="text-5xl font-bold text-yellow-500 mb-4">LIVRAISON EN 24H/48H</h2>
-                    <p class="panel-hide text-2xl text-gray-400">Livraison gratuite — Paiement Mobile Money sécurisé.</p>
+                <div class="text-center mb-6">
+                    <h2 class="text-4xl font-bold text-yellow-500">LIVRAISON EN 24H/48H</h2>
                 </div>
 
                 <!-- Messages de confirmation / erreur -->
-                <div id="formMessage" class="hidden mb-8 p-6 rounded-2xl text-center text-xl font-bold"></div>
+                <div id="formMessage" class="hidden mb-6 p-4 rounded-2xl text-center text-base font-bold"></div>
 
                 <!-- FORMULAIRE COMMANDE + PAIEMENT MOBILE MONEY (SASPAY VIA LE BACKEND) -->
                 <!-- Pas d'action : la commande passe OBLIGATOIREMENT par le backend (paiement vérifié). -->
-                <form id="orderForm" method="POST" class="space-y-8">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div class="space-y-2">
-                            <label class="text-yellow-500 font-black text-xl uppercase tracking-widest">Votre Nom Complet</label>
-                            <input type="text" name="nom" required placeholder="Ex: Jean Koffi" class="w-full bg-black border-2 border-zinc-700 text-white p-6 rounded-2xl focus:border-yellow-500 outline-none text-xl">
+                <form id="orderForm" method="POST" class="space-y-6">
+                    <!-- Champs essentiels : Nom, Numéro, Ville, Email -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-1.5">
+                            <label class="text-yellow-500 font-black text-base uppercase tracking-wider">Nom</label>
+                            <input type="text" name="nom" required placeholder="Ex: Jean Koffi" class="w-full bg-black border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-lg">
                         </div>
-                        <div class="space-y-2">
-                            <label class="text-yellow-500 font-black text-xl uppercase tracking-widest">Numéro Mobile Money / WhatsApp</label>
-                            <input type="tel" name="telephone" required placeholder="Ex: +228 98 72 27 06" class="w-full bg-black border-2 border-zinc-700 text-white p-6 rounded-2xl focus:border-yellow-500 outline-none text-xl">
+                        <div class="space-y-1.5">
+                            <label class="text-yellow-500 font-black text-base uppercase tracking-wider">Numéro</label>
+                            <input type="tel" name="telephone" required placeholder="Ex: +228 98 72 27 06" class="w-full bg-black border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-lg">
                         </div>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div class="space-y-2">
-                            <label class="text-yellow-500 font-black text-xl uppercase tracking-widest">Email (pour la confirmation de paiement)</label>
-                            <input type="email" name="email" placeholder="Ex: jean@email.com" class="w-full bg-black border-2 border-zinc-700 text-white p-6 rounded-2xl focus:border-yellow-500 outline-none text-xl">
+                        <div class="space-y-1.5">
+                            <label class="text-yellow-500 font-black text-base uppercase tracking-wider">Ville</label>
+                            <input type="text" name="adresse" required placeholder="Ex: Lomé" class="w-full bg-black border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-lg">
                         </div>
-                        <div class="space-y-2">
-                            <label class="text-yellow-500 font-black text-xl uppercase tracking-widest">Ville & Quartier de livraison</label>
-                            <input type="text" name="adresse" required placeholder="Ex: Lomé, quartier Agoè" class="w-full bg-black border-2 border-zinc-700 text-white p-6 rounded-2xl focus:border-yellow-500 outline-none text-xl">
+                        <div class="space-y-1.5">
+                            <label class="text-yellow-500 font-black text-base uppercase tracking-wider">Email</label>
+                            <input type="email" name="email" placeholder="Ex: jean@email.com" class="w-full bg-black border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-lg">
                         </div>
                     </div>
                     
-                    <!-- Section "Quelle offre vous intéresse ?" -->
-                    <div class="space-y-4">
-                        <label class="text-yellow-500 font-black text-xl uppercase tracking-widest block">Quelle offre vous intéresse ?</label>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="packSelection">
-                            <div class="pack-option relative cursor-pointer" data-pack="simple" data-qty="1" data-price="25000" data-price-multi="23000">
-                                <input type="radio" name="pack" value="simple" id="pack_simple" class="hidden" checked>
-                                <div class="bg-zinc-800 border-2 border-yellow-500 rounded-2xl p-6 text-center transition-all hover:scale-105">
-                                    <div class="text-yellow-500 font-black text-lg mb-2">SIMPLE</div>
-                                    <div class="text-4xl font-black text-white mb-1">1 Produit</div>
-                                    <div class="text-yellow-400 font-bold text-xl">25 000 FCFA</div>
-                                    <div class="text-gray-500 text-sm mt-1">Prix unitaire</div>
+                    <!-- Choix du pack (bulles) : PACK PROMO et PACK FAMILLE -->
+                    <div class="space-y-2">
+                        <label class="text-yellow-500 font-black text-base uppercase tracking-wider block">Votre pack</label>
+                        <div class="flex flex-wrap gap-3" id="packSelection">
+                            <div class="pack-option relative cursor-pointer flex-1 min-w-[140px]" data-pack="promo" data-qty="2" data-price="25000" data-price-multi="23000">
+                                <input type="radio" name="pack" value="promo" id="pack_promo" class="hidden" checked>
+                                <div class="pack-bubble bg-zinc-800 border-2 border-zinc-700 rounded-full px-4 py-3 text-center transition-all hover:border-yellow-500">
+                                    <div class="pack-name text-yellow-500 font-black text-base uppercase tracking-wide">Pack Promo</div>
+                                    <div class="pack-qty text-gray-400 font-bold text-sm">2 produits</div>
+                                    <div class="pack-price text-white font-black text-xl mt-0.5">46 000 FCFA</div>
+                                    <div class="pack-unit text-green-500 font-bold text-sm">Soit 23 000 FCFA/unité</div>
                                 </div>
-                                <div class="absolute -top-3 -right-3 bg-yellow-500 text-black text-xs font-bold px-2 py-1 rounded-full hidden" id="badge_simple">PAR DÉFAUT</div>
+                                <span class="pack-badge absolute -top-2 right-2 bg-green-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase">Économie</span>
                             </div>
-                            <div class="pack-option relative cursor-pointer" data-pack="promo" data-qty="2" data-price="25000" data-price-multi="23000">
-                                <input type="radio" name="pack" value="promo" id="pack_promo" class="hidden">
-                                <div class="bg-zinc-800 border-2 border-zinc-700 rounded-2xl p-6 text-center transition-all hover:scale-105">
-                                    <div class="text-yellow-500 font-black text-lg mb-2">PACK PROMO</div>
-                                    <div class="text-4xl font-black text-white mb-1">2 Produits</div>
-                                    <div class="text-yellow-400 font-bold text-xl">46 000 FCFA</div>
-                                    <div class="text-green-500 text-sm mt-1">Soit 23 000 FCFA/unité</div>
-                                </div>
-                                <div class="absolute -top-3 -right-3 bg-green-500 text-white text-xs font-bold px-2 py-1 rounded-full hidden" id="badge_promo">ÉCONOMIE</div>
-                            </div>
-                            <div class="pack-option relative cursor-pointer" data-pack="famille" data-qty="5" data-price="25000" data-price-multi="23000">
+                            <div class="pack-option relative cursor-pointer flex-1 min-w-[140px]" data-pack="famille" data-qty="5" data-price="25000" data-price-multi="23000">
                                 <input type="radio" name="pack" value="famille" id="pack_famille" class="hidden">
-                                <div class="bg-zinc-800 border-2 border-zinc-700 rounded-2xl p-6 text-center transition-all hover:scale-105">
-                                    <div class="text-yellow-500 font-black text-lg mb-2">PACK FAMILLE</div>
-                                    <div class="text-4xl font-black text-white mb-1">5 Produits</div>
-                                    <div class="text-yellow-400 font-bold text-xl">100 000 FCFA</div>
-                                    <div class="text-green-500 text-sm mt-1">Soit 20 000 FCFA/unité</div>
+                                <div class="pack-bubble bg-zinc-800 border-2 border-zinc-700 rounded-full px-4 py-3 text-center transition-all hover:border-yellow-500">
+                                    <div class="pack-name text-yellow-500 font-black text-base uppercase tracking-wide">Pack Famille</div>
+                                    <div class="pack-qty text-gray-400 font-bold text-sm">5 produits</div>
+                                    <div class="pack-price text-white font-black text-xl mt-0.5">100 000 FCFA</div>
+                                    <div class="pack-unit text-green-500 font-bold text-sm">Soit 20 000 FCFA/unité</div>
                                 </div>
-                                <div class="absolute -top-3 -right-3 bg-blue-500 text-white text-xs font-bold px-2 py-1 rounded-full hidden" id="badge_famille">MEILLEUR</div>
+                                <span class="pack-badge absolute -top-2 right-2 bg-blue-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase">Meilleur</span>
                             </div>
                         </div>
                         <input type="hidden" name="offre" id="offre_hidden" value="promo">
@@ -512,57 +501,39 @@
                     </div>
 
                     <!-- Affichage du prix dynamique -->
-                    <div id="priceDisplay" class="bg-black/50 border-2 border-yellow-500 rounded-2xl p-6 text-center">
-                        <div class="text-yellow-500 font-black text-lg mb-2">TOTAL À PAYER</div>
-                        <div id="totalPrice" class="text-5xl md:text-6xl font-black text-yellow-500">46 000 FCFA</div>
-                        <div id="priceDetail" class="text-gray-400 mt-2">2 produits × 23 000 FCFA</div>
-                        <div id="localPriceNote" class="hidden mt-3 text-xl font-bold text-yellow-300"></div>
-                        <div id="promoMessage" class="hidden mt-4 p-4 bg-yellow-500/20 border border-yellow-500 rounded-xl text-yellow-300 font-bold text-lg"></div>
-                        <div class="mt-4 text-green-400 font-bold text-lg flex items-center justify-center gap-2">
-                            <i class="fas fa-truck"></i> Livraison GRATUITE incluse
+                    <div id="priceDisplay" class="bg-black/50 border-2 border-yellow-500 rounded-2xl p-5 text-center">
+                        <div class="text-yellow-500 font-black text-base uppercase tracking-wider">Total à payer</div>
+                        <div id="totalPrice" class="text-4xl md:text-5xl font-black text-yellow-500">46 000 FCFA</div>
+                        <div id="priceDetail" class="text-gray-400 text-sm mt-1">2 produits × 23 000 FCFA</div>
+                        <div id="localPriceNote" class="hidden mt-2 text-base font-bold text-yellow-300"></div>
+                        <div class="mt-2 text-green-400 font-bold text-sm flex items-center justify-center gap-2">
+                            <i class="fas fa-truck"></i> Livraison gratuite incluse
                         </div>
                     </div>
 
                     <!-- Paiement Mobile Money via SasPay -->
-                    <div class="space-y-4">
-                        <label class="text-yellow-500 font-black text-xl uppercase tracking-widest block">Paiement Mobile Money</label>
-                        <div class="bg-black border-2 border-zinc-700 rounded-2xl p-6 space-y-5">
-                            <div class="flex items-center gap-3 text-green-400 font-bold text-lg">
-                                <i class="fas fa-mobile-screen-button text-2xl"></i>
-                                <span>Paiement sécurisé via SasPay — Mobile Money uniquement</span>
-                            </div>
-                            <div class="space-y-2">
-                                <label for="reseau" class="text-gray-300 font-bold text-base">Choisissez votre opérateur</label>
-                                <select id="reseau" name="reseau" required class="w-full bg-zinc-900 border-2 border-zinc-700 text-white p-5 rounded-xl focus:border-yellow-500 outline-none text-lg">
-                                    <option value="">Chargement des opérateurs…</option>
-                                </select>
-                                <p id="reseauHelp" class="text-gray-500 text-sm">Mobile Money uniquement — aucun paiement par carte.</p>
-                            </div>
+                    <div class="space-y-2">
+                        <label class="text-yellow-500 font-black text-base uppercase tracking-wider block">Paiement Mobile Money</label>
+                        <div class="bg-black border-2 border-zinc-700 rounded-2xl p-4 space-y-3">
+                            <select id="reseau" name="reseau" required class="w-full bg-zinc-900 border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-base">
+                                <option value="">Chargement des opérateurs…</option>
+                            </select>
                             <div id="otpBlock" class="space-y-2 hidden">
-                                <label for="otp" class="text-gray-300 font-bold text-base">Code de paiement (OTP)</label>
-                                <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Ex: 123456" class="w-full bg-zinc-900 border-2 border-zinc-700 text-white p-5 rounded-xl focus:border-yellow-500 outline-none text-lg">
-                                <p id="otpHelp" class="text-gray-500 text-sm"></p>
-                                <button type="button" id="confirmOtpBtn" class="hidden w-full bg-zinc-800 border-2 border-yellow-500 text-yellow-400 font-black py-4 rounded-xl uppercase tracking-wider hover:bg-zinc-700 transition-colors">
+                                <label for="otp" class="text-gray-300 font-bold text-sm">Code de paiement (OTP)</label>
+                                <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Ex: 123456" class="w-full bg-zinc-900 border-2 border-zinc-700 text-white p-4 rounded-xl focus:border-yellow-500 outline-none text-base">
+                                <p id="otpHelp" class="text-gray-500 text-xs"></p>
+                                <button type="button" id="confirmOtpBtn" class="hidden w-full bg-zinc-800 border-2 border-yellow-500 text-yellow-400 font-black py-3 rounded-xl uppercase tracking-wider hover:bg-zinc-700 transition-colors">
                                     Confirmer le code reçu par SMS
                                 </button>
                             </div>
-                            <p class="text-gray-400 text-sm flex items-start gap-2">
-                                <i class="fas fa-circle-info mt-1"></i>
-                                <span>Une demande de paiement sera envoyée sur le numéro indiqué plus haut. Confirmez-la sur votre téléphone pour finaliser la commande.</span>
-                            </p>
+                            <p class="text-gray-500 text-xs">Mobile Money uniquement — un code de confirmation vous sera demandé sur votre téléphone.</p>
                         </div>
                     </div>
 
-                    <button id="submitBtn" type="submit" class="w-full bg-yellow-500 text-black text-3xl md:text-4xl font-black py-8 md:py-10 rounded-3xl shadow-[0_10px_40px_rgba(255,215,0,0.4)] transform active:scale-95 transition-all hover:bg-yellow-400 disabled:opacity-50">
-                        PAYER PAR MOBILE MONEY <i class="fas fa-mobile-screen-button ml-4"></i>
+                    <button id="submitBtn" type="submit" class="w-full bg-yellow-500 text-black text-2xl md:text-3xl font-black py-5 md:py-6 rounded-2xl shadow-[0_10px_40px_rgba(255,215,0,0.4)] transform active:scale-95 transition-all hover:bg-yellow-400 disabled:opacity-50">
+                        PAYER PAR MOBILE MONEY <i class="fas fa-mobile-screen-button ml-2"></i>
                     </button>
                 </form>
-                
-                <div class="panel-hide mt-12 flex flex-wrap justify-center gap-8 opacity-60">
-                    <div class="flex items-center gap-2"><i class="fas fa-shield-alt text-yellow-500"></i> Qualité Premium</div>
-                    <div class="flex items-center gap-2"><i class="fas fa-truck text-yellow-500"></i> Livraison Rapide & GRATUITE</div>
-                    <div class="flex items-center gap-2"><i class="fas fa-mobile-screen-button text-yellow-500"></i> Paiement Mobile Money (SasPay)</div>
-                </div>
             </div>
         </div>
     </section>
@@ -771,13 +742,13 @@
                         // Désélectionner tous
                         packOptions.forEach(opt => {
                             opt.querySelector('input[type="radio"]').checked = false;
-                            opt.querySelector('div').classList.remove('border-yellow-500');
-                            opt.querySelector('div').classList.add('border-zinc-700');
+                            opt.querySelector('.pack-bubble').classList.remove('border-yellow-500');
+                            opt.querySelector('.pack-bubble').classList.add('border-zinc-700');
                         });
                         // Sélectionner celui-ci
                         this.querySelector('input[type="radio"]').checked = true;
-                        this.querySelector('div').classList.remove('border-zinc-700');
-                        this.querySelector('div').classList.add('border-yellow-500');
+                        this.querySelector('.pack-bubble').classList.remove('border-zinc-700');
+                        this.querySelector('.pack-bubble').classList.add('border-yellow-500');
 
                         // Mettre à jour les champs cachés
                         const pack = this.dataset.pack;
@@ -811,13 +782,12 @@
             }
         }
         
-        // Met à jour les prix affichés dans les options de pack selon la promo actuelle
+        // Met à jour les prix affichés dans les bulles de pack selon la promo actuelle
         function updatePackOptionPrices() {
-            const promo = getCurrentPromo();
             const packOptions = document.querySelectorAll('.pack-option');
             
             packOptions.forEach(option => {
-                const qty = parseInt(option.dataset.qty);
+                const qty = parseInt(option.dataset.qty, 10);
                 const unitPrice = getUnitPrice(qty);
                 const totalPrice = calculatePrice(qty);
                 
@@ -825,32 +795,14 @@
                 option.dataset.price = unitPrice;
                 option.dataset.priceMulti = unitPrice;
                 
-                // Mettre à jour l'affichage
-                const priceDiv = option.querySelector('div');
-                const priceElements = priceDiv.querySelectorAll('.text-yellow-400, .text-green-500');
-                
-                // Prix principal
-                const mainPriceEl = priceDiv.querySelector('.text-yellow-400.font-bold.text-xl, .text-pink-400.font-bold.text-xl, .text-yellow-400.font-bold.text-xl');
-                if (mainPriceEl) {
-                    mainPriceEl.textContent = totalPrice.toLocaleString('fr-FR') + ' FCFA';
+                const priceEl = option.querySelector('.pack-price');
+                if (priceEl) {
+                    priceEl.textContent = totalPrice.toLocaleString('fr-FR') + ' FCFA';
                 }
                 
-                // Prix unitaire
-                const unitPriceEl = priceDiv.querySelector('.text-green-500.text-sm, .text-gray-500.text-sm');
-                if (unitPriceEl) {
-                    if (qty === 1) {
-                        unitPriceEl.textContent = 'Prix unitaire';
-                        unitPriceEl.className = 'text-gray-500 text-sm mt-1';
-                    } else {
-                        unitPriceEl.textContent = 'Soit ' + unitPrice.toLocaleString('fr-FR') + ' FCFA/unité';
-                        unitPriceEl.className = 'text-green-500 text-sm mt-1';
-                    }
-                }
-                
-                // Badge par défaut pour le pack promo (2 produits)
-                const badgePromo = document.getElementById('badge_promo');
-                if (badgePromo && qty === 2) {
-                    badgePromo.classList.remove('hidden');
+                const unitEl = option.querySelector('.pack-unit');
+                if (unitEl && qty > 1) {
+                    unitEl.textContent = 'Soit ' + unitPrice.toLocaleString('fr-FR') + ' FCFA/unité';
                 }
             });
         }
@@ -867,11 +819,13 @@
             document.getElementById('priceDetail').textContent = qty + ' produit' + (qty > 1 ? 's' : '') + ' × ' + unitPrice.toLocaleString('fr-FR') + ' FCFA';
             
             const promoMsg = document.getElementById('promoMessage');
-            if (promo) {
-                promoMsg.classList.remove('hidden');
-                promoMsg.innerHTML = '🎉 ' + promo.message;
-            } else {
-                promoMsg.classList.add('hidden');
+            if (promoMsg) {
+                if (promo) {
+                    promoMsg.classList.remove('hidden');
+                    promoMsg.innerHTML = '🎉 ' + promo.message;
+                } else {
+                    promoMsg.classList.add('hidden');
+                }
             }
 
             updateLocalAmount();
