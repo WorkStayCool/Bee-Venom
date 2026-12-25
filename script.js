@@ -3,6 +3,7 @@ const stage = document.querySelector('.gallery-stage');
 const dotsContainer = document.querySelector('.gallery-dots');
 let current = 0;
 let timer;
+let hasUserInteracted = false;
 
 const META_PRODUCT_ID = 'beevenom';
 const META_CURRENCY = 'XOF';
@@ -66,6 +67,19 @@ function positionSides() {
   next.style.setProperty('--offset-x', `${activeWidth / 2 + nextWidth * 0.74 / 2 - overlap}px`);
 }
 
+function playActiveVideoWithSound(video) {
+  if (!video) return;
+  video.muted = false;
+  video.volume = 1;
+  const playAttempt = video.play();
+  if (playAttempt) {
+    playAttempt.catch(() => {
+      video.muted = true;
+      video.play().catch(() => {});
+    });
+  }
+}
+
 function show(index) {
   clearTimeout(timer);
   current = (index + slides.length) % slides.length;
@@ -93,11 +107,13 @@ function show(index) {
   requestAnimationFrame(positionSides);
   const activeVideo = slides[current].querySelector('video');
   if (activeVideo) {
-    activeVideo.pause();
+    activeVideo.muted = false;
+    activeVideo.volume = 1;
+    activeVideo.currentTime = 0;
     activeVideo.onended = () => {
       if (slides[current].contains(activeVideo)) show(current + 1);
     };
-    // La vidéo reste en pause afin d’afficher clairement les commandes du lecteur.
+    if (hasUserInteracted) playActiveVideoWithSound(activeVideo);
   } else {
     timer = setTimeout(() => show(current + 1), 4500);
   }
@@ -206,18 +222,31 @@ prepareMedia();
 prepareVideoPlayers();
 show(0);
 
+function unlockMediaAndPlay() {
+  hasUserInteracted = true;
+  const activeVideo = slides[current]?.querySelector('video');
+  if (activeVideo) playActiveVideoWithSound(activeVideo);
+}
+
+document.addEventListener('pointerdown', unlockMediaAndPlay, { once: true, passive: true });
+document.addEventListener('keydown', unlockMediaAndPlay, { once: true });
+
 const orderForm = document.querySelector('#orderForm');
 const orderDialog = document.querySelector('#orderDialog');
 const openOrderButton = document.querySelector('#openOrder');
+const floatingBuyButton = document.querySelector('#floatingBuy');
 const closeOrderButton = document.querySelector('#closeOrder');
 
-openOrderButton?.addEventListener('click', () => {
+function openOrderForm() {
   if (!orderDialog?.open) {
     orderDialog?.showModal();
     trackMeta('InitiateCheckout', productEventData(1));
   }
   requestAnimationFrame(() => orderForm?.querySelector('#orderName')?.focus({ preventScroll: true }));
-});
+}
+
+openOrderButton?.addEventListener('click', openOrderForm);
+floatingBuyButton?.addEventListener('click', openOrderForm);
 
 closeOrderButton?.addEventListener('click', () => orderDialog?.close());
 orderDialog?.addEventListener('click', event => {
@@ -230,6 +259,7 @@ if (orderForm) {
   const totalOutput = orderForm.querySelector('#orderTotal');
   const statusOutput = orderForm.querySelector('#orderStatus');
   const submitButton = orderForm.querySelector('#submitOrder');
+  const sendingOverlay = document.querySelector('#sendingOverlay');
   const unitPrice = 18000;
   const minQuantity = 1;
   const maxQuantity = 10;
@@ -291,8 +321,14 @@ if (orderForm) {
     });
 
     submitButton.disabled = true;
-    submitButton.firstChild.textContent = 'ENVOI EN COURS ';
-    statusOutput.textContent = 'Transmission de la commande…';
+    submitButton.innerHTML = '<span class="sending-bird" aria-hidden="true">🐦</span><span class="sending-text">ENVOI EN COURS</span>';
+    if (sendingOverlay) {
+      sendingOverlay.classList.add('is-visible');
+      sendingOverlay.setAttribute('aria-hidden', 'false');
+    }
+    submitButton.classList.add('is-sending');
+    statusOutput.className = 'order-status sending-status';
+    statusOutput.innerHTML = '<span class="status-bird" aria-hidden="true">🐦</span> Transmission de la commande…';
 
     try {
       await fetch(orderForm.dataset.endpoint, {
@@ -301,16 +337,30 @@ if (orderForm) {
         body: orderData
       });
       trackMeta('Lead', productEventData(quantity));
-      statusOutput.textContent = 'Demande transmise. Nous te contacterons pour confirmer la commande.';
+      submitButton.classList.remove('is-sending');
+      submitButton.innerHTML = 'ENVOYER MA COMMANDE <span>→</span>';
+      if (sendingOverlay) {
+        sendingOverlay.classList.remove('is-visible');
+        sendingOverlay.setAttribute('aria-hidden', 'true');
+      }
+      statusOutput.className = 'order-status thank-you-status';
+      statusOutput.innerHTML = '<span class="thank-you-mark" aria-hidden="true">✓</span><strong>MERCI DE VOTRE ACHAT</strong><small>Votre commande est bien enregistrée.</small>';
       orderForm.reset();
       quantityInput.value = minQuantity;
       updateOrderTotal();
     } catch (error) {
+      if (sendingOverlay) {
+        sendingOverlay.classList.remove('is-visible');
+        sendingOverlay.setAttribute('aria-hidden', 'true');
+      }
       statusOutput.classList.add('error');
       statusOutput.textContent = 'L’envoi a échoué. Vérifie ta connexion puis réessaie, ou contacte-nous sur WhatsApp.';
     } finally {
       submitButton.disabled = false;
-      submitButton.firstChild.textContent = 'ENVOYER MA COMMANDE ';
+      submitButton.classList.remove('is-sending');
+      if (!statusOutput.classList.contains('thank-you-status')) {
+        submitButton.innerHTML = 'ENVOYER MA COMMANDE <span>→</span>';
+      }
     }
   });
 
