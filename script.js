@@ -311,18 +311,11 @@ if (orderForm) {
     if (!orderForm.reportValidity()) return;
 
     const quantity = normalizedQuantity();
-    const orderId = `BV-${Date.now()}`;
     const orderData = new URLSearchParams({
-      product: 'Bee Venom',
       name: orderForm.elements.name.value.trim(),
       phone: orderForm.elements.phone.value.trim(),
       city: orderForm.elements.city.value.trim(),
-      quantity: String(quantity),
-      unitPrice: String(unitPrice),
-      total: String(quantity * unitPrice),
-      delivery: 'Gratuite',
-      orderId,
-      submittedAt: new Date().toISOString()
+      quantity: String(quantity)
     });
 
     submitButton.disabled = true;
@@ -336,11 +329,21 @@ if (orderForm) {
     statusOutput.innerHTML = '<span class="status-bird" aria-hidden="true">🐦</span> Transmission de la commande…';
 
     try {
-      await fetch(orderForm.dataset.endpoint, {
+      const response = await fetch(orderForm.dataset.endpoint, {
         method: 'POST',
-        mode: 'no-cors',
+        redirect: 'follow',
         body: orderData
       });
+
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) {
+        throw new Error(
+          result?.message ||
+          result?.error ||
+          'Google Sheet n’a pas confirmé l’enregistrement'
+        );
+      }
+
       trackMeta('Lead', productEventData(quantity));
       submitButton.classList.remove('is-sending');
       submitButton.innerHTML = 'ENVOYER MA COMMANDE <span>→</span>';
@@ -349,7 +352,7 @@ if (orderForm) {
         sendingOverlay.setAttribute('aria-hidden', 'true');
       }
       statusOutput.className = 'order-status thank-you-status';
-      statusOutput.innerHTML = '<span class="thank-you-mark" aria-hidden="true">✓</span><strong>MERCI DE VOTRE ACHAT</strong><small>Votre commande est bien enregistrée.</small>';
+      statusOutput.innerHTML = '<span class="thank-you-mark" aria-hidden="true">✓</span><strong>MERCI DE VOTRE ACHAT</strong><small>Votre commande est confirmée dans Google Sheets.</small>';
       orderForm.reset();
       quantityInput.value = minQuantity;
       updateOrderTotal();
@@ -359,7 +362,7 @@ if (orderForm) {
         sendingOverlay.setAttribute('aria-hidden', 'true');
       }
       statusOutput.classList.add('error');
-      statusOutput.textContent = 'L’envoi a échoué. Vérifie ta connexion puis réessaie, ou contacte-nous sur WhatsApp.';
+      statusOutput.textContent = `Enregistrement refusé : ${error.message || 'Impossible de confirmer la commande.'}`;
     } finally {
       submitButton.disabled = false;
       submitButton.classList.remove('is-sending');
