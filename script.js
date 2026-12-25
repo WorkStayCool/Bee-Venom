@@ -237,16 +237,21 @@ const openOrderButton = document.querySelector('#openOrder');
 const floatingBuyButton = document.querySelector('#floatingBuy');
 const closeOrderButton = document.querySelector('#closeOrder');
 
-function openOrderForm() {
+function openOrderForm(quantity = 1) {
   if (!orderDialog?.open) {
     orderDialog?.showModal();
-    trackMeta('InitiateCheckout', productEventData(1));
   }
+  const quantityInput = orderForm?.querySelector('#orderQuantity');
+  if (quantityInput) {
+    quantityInput.value = quantity;
+    quantityInput.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  trackMeta('InitiateCheckout', productEventData(quantity));
   requestAnimationFrame(() => orderForm?.querySelector('#orderName')?.focus({ preventScroll: true }));
 }
 
-openOrderButton?.addEventListener('click', openOrderForm);
-floatingBuyButton?.addEventListener('click', openOrderForm);
+openOrderButton?.addEventListener('click', () => openOrderForm(1));
+floatingBuyButton?.addEventListener('click', () => openOrderForm(2));
 
 closeOrderButton?.addEventListener('click', () => orderDialog?.close());
 orderDialog?.addEventListener('click', event => {
